@@ -1,0 +1,72 @@
+---
+task: Marshlight, a realistic browser 3D game on the real map of Carei
+slug: marshlight
+phase: climbing
+progress: 23/28
+started: 2026-12-30
+principal_stated_goal: "Create something awesome tonight. Come up with an original idea for a 3d game that involves the city of Carei, Romania, and more specifically it's map. The game should look very realistic, using normal maps, ambient occlusion, volumetric fog, realistic light, subsurface scattering, weight maps and anything that's needed to create a realistic 3D game which is fun to play, it's engaging and appealing too. [...] Use threejs, should be able to run in a browser using my video card on my laptop. [...] Generating realistic sounds and atmospheric music should be part of the game."
+---
+
+# Marshlight
+
+## Vision
+You push off from the castle moat in black water. Your lantern throws the shadow of your own boat across walls you know. You light a lamp, light races down the canal, windows wake, and a horn answers from the fog. At dawn the water drains and Carei is there.
+
+## Goal
+A playable night in the flooded centre of Carei, on its real street network, that looks real on a Radeon 780M and is worth a second run.
+
+## The game
+- **Board:** real junctions within 380 m of (0, -60) from the castle. Lamps hold only while lit streets connect them to the 1888 water tower.
+- **Win:** link the synagogue, the twin churches and the cathedral, get back to the water tower, then keep it lit through a 75 s last stand. On the first night a landmark stays won once linked. On a hard night all three must be linked at once.
+- **Lose:** the tower goes dark, or you sit in the fog for 5 s with no oil.
+- **Boat:** Space pushes the pole; a push 0.9 to 1.3 s after the last one is stronger. W poles for you, without the bonus. A/D steer.
+- **Oil (100):** never spent on moving. Lighting 8 (first night 6), raised lantern 3/s, fog contact 4/s (2.5). Snuffing a lamp returns 6 and baits the fog. Refill at the castle, the tower and the linked synagogue. Barrels hold 15.
+- **Fog:** picks a target, sounds a horn 20 s ahead (28), travels along streets, drains a lamp in 15 s (26), longer on a loop. A raised lantern drives it off. In the last stand one bank always goes for the tower and drains it in 20 s (25).
+- **Landmark powers:** bells at the churches and the cathedral clear 160 m; the synagogue is a second root that never goes out; the Soldier Monument halves draining; Saint Florian halves the cost of lighting; the 1810 plane tree protects the park lamps.
+- All numbers live in `T` and `CALM` in src/sim.ts and can be changed live with G.
+
+## Claims
+Each names the probe that would prove it wrong.
+- [x] C1: the board is one connected network of real Carei streets holding all eight landmarks (bake assertions). Evidence: bake assertions pass.
+- [ ] C2: a run can be won and lost, and the first link takes under 60 s (seeded bot runs in Node). Open: it can be won and lost, but the first link took 17 to 68 s depending on bot and seed.
+- [x] C3: surge targets are spread out, not always the same lamp (bot run statistics). Evidence: most-hit lamp 10 to 19% of losses in the last bot runs.
+- [x] C4: the boat cannot leave the canals or get stuck in walls (random-input run against the distance grid). Evidence: 20 random drives of 90 s: never less than 1.35 m of water under the boat.
+- [x] C5: the game plays from title to win, loss and restart in a real browser (played in Chrome). Evidence: win, loss and restart played live in headless Chrome on the real GPU, with goals or losses forced to save time; a full unaided win only by bots in Node. Every control tested with real key events on the production build. Start, settings and pause also clicked in the installed Chrome while the laptop was locked, so no picture there.
+- [ ] C6: normal maps, ambient occlusion, volumetric fog, subsurface scattering and weight maps are each visible (toggled stills). Open: fog, scattering and weight maps seen in the new stills; normal maps and ambient occlusion were toggled on the first version only, not again after the art pass.
+- [x] C7: at 1920x1200 on the 780M the full game holds a playable frame rate, median 45 fps or better (timed run with the surge active). Evidence: 40 s of bot play in headless Chrome on the real graphics chip, after the second play test: median 16.7 ms, 50.5 fps average, p95 33.4 ms, rendered at 1267x792 and scaled up. First version: 51 fps at 1190x744.
+- [x] C8: every key view is readable at night: start, dark street, lit loop, each landmark, attack (viewed stills). Evidence: stills of start, dark street, park, lit street, each landmark and a real attack viewed after the art pass.
+- [x] C9: castle, tower, synagogue, twin churches and cathedral are recognisable beside their photos (viewed stills). Evidence: new stills viewed; judged by the author only.
+- [x] C10: sound effects and music are generated in code, audible, not clipping, and follow fog, network and dawn (offline render levels). Evidence: offline render levels re-run on the final mix; stroke stands 16 dB above the background above 200 Hz, standing still and at full speed. Nobody has listened to it yet.
+- [x] C11: dawn drains the town: water falls, streets appear, fog lifts (viewed frames). Evidence: dawn still viewed after the art pass; restart returns to night with the water back.
+- [x] C12: OpenStreetMap is credited in the game, and no third-party photo is in the project (grep, file list). Evidence: credit seen on the title screen; public/ holds only textures and world.json.
+- [x] C15: water mirrors the scene, caustics show on walls near the water and on the bed, and the ground has relief (viewed stills). Evidence: stills viewed.
+- [x] C16: trees, reeds, grass and stones are drawn as instanced batches (draw calls counted). Evidence: 155 to 330 draw calls with 1001 trees and 114000 grass and bank plants.
+- [x] C17: a player who defends wins clearly more often than one who does not (bot runs). Evidence: 32 nights each: defending bot won 28, passive bot won 11 (first night, with ghost boats).
+- [x] R1 to R4: wake and foam trail behind the boat, four lamp designs with one to three lights, three wall lanterns on the castle, dry boat. Evidence: stills viewed.
+- [x] R5, R17: the boatman works with his whole body and the boat rides on springs. Evidence: measured over 14 s of poling: hips travel 10 to 15 cm, torso bends 27 and turns 71 degrees, planted feet move 0.000; heave 7.4 cm, pitch 4.1 and roll 10.4 degrees peak to peak; wrists stay 3 to 6 cm from the pole.
+- [x] R6 to R11: moonlit clouds and shafts through leaves, 1001 trees in 14 models, 1500 shrubs, 17000 reeds, 114000 grass and bank plants, new shore, lighter water. Evidence: stills viewed.
+- [x] R12 to R14: monument, castle and Saint Florian rebuilt from the owner's photos. Evidence: stills compared with the photos, judged by the author only.
+- [ ] R15: the stroke sounds like water. Open: built from bubbles, spectrogram and levels look right, the owner has to judge by ear.
+- [ ] R16: the night feels scary. Open: figures appear on their own (7 to 9 in a simulated 5 minutes), something knocks on the hull, the score is dissonant; the owner has to judge.
+- [x] N1 to N3: softer moonlight in the fog, dark leaves, no visible tree change. Evidence: filmed before and after, flicker and jumps measured (docs/05-second-playtest.md).
+- [x] N6, N9: weathered houses with whole roofs and ivy, synagogue rebuilt. Evidence: all 32 test roof faces point outward; stills compared with the photo, judged by the author only.
+- [x] N7, N8, N10, N11, N14: crows, water beast, smoke ghosts, fog banks, ghost boats that see, chase, lose and rob. Evidence: each forced and viewed in stills; 32 bot nights per mode, before and after the ghost boats: defending 12 to 11 (hard) and 29 to 28 (first night), passive 9 to 11. The defending bot hides early, so ghost difficulty for people is unproven.
+- [x] N13: help on the title and on H. Evidence: opened with a real click and a real key; H stops the clock, Esc resumes.
+- [ ] N4, N12: more frightening, and the new sounds. Open: levels are safe (peak below 1.0), the owner has to judge.
+- [x] Anti C13: it must not become errands: no oil spent on moving, and every surge attack is announced (sim assertions). Evidence: assertions in tools/play.mjs pass.
+- [x] Anti C14: it must not be murky black: mean brightness of play stills stays above a set floor (measured stills). Evidence: play stills measured 134 65 113 146 74 130 of 255 (first five from the look script, then live play).
+
+## Out of scope tonight
+Multiplayer, saves, mobile, characters other than the poler, deploy.
+
+## Decisions
+- The figures in the fog cannot hurt the player and the rules do not know them, so balance is unchanged (sim.ts was byte for byte the first version until the ghost boats).
+- The ground has its own shader. Through the wall shader it cost 12 of 27 ms.
+- Libraries: EZ-Tree used at build time. LYGIA left out for its non-commercial licence. Other engines would have meant a rewrite.
+- A hard night is meant to be hard: the best bot wins 3 of 8, the average bot 0 of 8. Tuned with bots, not people.
+- The first night is the default button. Bots showed that needing all three landmarks at once is a hard mode, not a first run.
+- Foliage is lit per vertex. Per pixel it cost more than the rest of the scene.
+- Reflections and shadow maps update on alternate frames.
+- The idea came from seven, rated by an independent agent; the plan from a three-round roundtable. See docs/.
+- The tower is OSM way 413313559, not the `water_tower` node: its 10 m square footprint beside Calea 25 Octombrie matches the photo of the castle's water tower. Not confirmed by a local.
+- Textures are CC0 from Poly Haven. Leaf photos are CC0 from ambientCG. All models are generated in code.

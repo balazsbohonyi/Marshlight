@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+const e=JSON.parse(fs.readFileSync('data/osm-raw.json')).elements,K=111320,C=Math.cos(47.6838*Math.PI/180);
+const xy=p=>[(p.lon-22.4668)*K*C,-(p.lat-47.6838)*K],ok=/^(primary|secondary|tertiary|residential|living_street|unclassified|pedestrian)$/;
+for(const [cx,cz,R] of [[-120,0,330],[0,0,400],[0,-60,380],[0,0,460]]){
+const P=new Map,A=new Map;const add=(a,b)=>{(A.get(a)||A.set(a,new Set).get(a)).add(b)};
+for(const w of e)if(w.type=='way'&&ok.test(w.tags?.highway))for(let i=1;i<w.nodes.length;i++){const a=w.nodes[i-1],b=w.nodes[i],p=xy(w.geometry[i-1]),q=xy(w.geometry[i]);if(Math.hypot(p[0]-cx,p[1]-cz)>R||Math.hypot(q[0]-cx,q[1]-cz)>R)continue;P.set(a,p);P.set(b,q);add(a,b);add(b,a)}
+const J=[...A].filter(([k,s])=>s.size!=2).map(x=>x[0]);const cl=new Map;let n=0;for(const j of J){if(cl.has(j))continue;const id=n++;const st=[j];cl.set(j,id);while(st.length){const u=st.pop();for(const v of J)if(!cl.has(v)&&Math.hypot(P.get(u)[0]-P.get(v)[0],P.get(u)[1]-P.get(v)[1])<28){cl.set(v,id);st.push(v)}}}
+const E=[];for(const j of J)for(const f of A.get(j)){let a=j,b=f,L=Math.hypot(P.get(a)[0]-P.get(b)[0],P.get(a)[1]-P.get(b)[1]);while(A.get(b).size==2){const c=[...A.get(b)].find(v=>v!=a);L+=Math.hypot(P.get(b)[0]-P.get(c)[0],P.get(b)[1]-P.get(c)[1]);a=b;b=c}const u=cl.get(j),v=cl.get(b);if(u<v)E.push([u,v,L])}
+E.sort((a,b)=>a[2]-b[2]);const deg=Array(n).fill(0);E.forEach(x=>{deg[x[0]]++;deg[x[1]]++});let br=0;for(const x of E){const s=new Set([x[0]]),st=[x[0]];while(st.length){const u=st.pop();for(const y of E)if(y!=x&&(y[0]==u||y[1]==u)){const v=y[0]==u?y[1]:y[0];if(!s.has(v)){s.add(v);st.push(v)}}}if(!s.has(x[1]))br++}
+const l=E.map(x=>x[2]);console.log(`disc ${cx},${cz} R${R}: merged nodes ${n}, edges ${E.length}, bridges ${br}, deg1 ${deg.filter(d=>d==1).length}, edge length min/med/max ${l[0]?.toFixed()}/${l[l.length>>1]?.toFixed()}/${l.at(-1)?.toFixed()}, total ${(l.reduce((a,b)=>a+b,0)/1000).toFixed(1)}km`);
+const near=(x,z)=>{let m=1e9;for(const p of P.values())m=Math.min(m,Math.hypot(p[0]-x,p[1]-z));return m.toFixed()};console.log('distance to nearest street point: tower',near(-240,22),'castle',near(31,12),'synagogue',near(-260,-146),'cathedral',near(258,139),'twin churches',near(48,-377),'town hall',near(-260,-452))}

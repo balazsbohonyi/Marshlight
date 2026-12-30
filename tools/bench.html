@@ -1,0 +1,24 @@
+<!doctype html><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script><script type="module">
+import * as T from 'three';
+const W=1344,H=840,r=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});r.setSize(W,H,false);const gl=r.getContext();
+const ext=gl.getExtension('WEBGL_debug_renderer_info');const out={gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'?'};
+const n=64,d=new Uint8Array(n*n*n*4).map(()=>Math.random()*255);const t3=new T.Data3DTexture(d,n,n,n);t3.minFilter=t3.magFilter=T.LinearFilter;t3.wrapS=t3.wrapT=t3.wrapR=T.RepeatWrapping;t3.needsUpdate=true;
+const g=new T.DataTexture(new Uint8Array(128*128*4).fill(120),128,128);g.minFilter=g.magFilter=T.LinearFilter;g.needsUpdate=true;
+const cam=new T.OrthographicCamera(-1,1,1,-1,0,1),geo=new T.PlaneGeometry(2,2);
+const px=new Uint8Array(4),px16=new Uint16Array(4);
+function run(rt,scene,c,k=40){r.setRenderTarget(rt);r.render(scene,c);gl.readPixels(0,0,1,1,gl.RGBA,gl.HALF_FLOAT,px16);const t=performance.now();for(let i=0;i<k;i++)r.render(scene,c);gl.readPixels(0,0,1,1,gl.RGBA,gl.HALF_FLOAT,px16);return +((performance.now()-t)/k).toFixed(2)}
+const RT=(w,h,db=false)=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:db});
+function fog(steps,lights){return new T.ShaderMaterial({uniforms:{n:{value:t3},g:{value:g},L:{value:Array.from({length:lights},(_,i)=>new T.Vector4(i*9-30,3,-20-i*7,1))}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+fragmentShader:`precision highp sampler3D;varying vec2 u;uniform sampler3D n;uniform sampler2D g;uniform vec4 L[${lights}];void main(){vec3 rd=normalize(vec3((u-.5)*vec2(1.6,1.),-1.));vec3 ro=vec3(0.,3.,0.);float T=1.;vec3 c=vec3(0.);float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5);for(int i=0;i<${steps};i++){float t=(float(i)+j)*110./${steps}.;vec3 p=ro+rd*t;float de=texture(n,p*.03).r*texture(g,p.xz*.002).r*exp(-max(p.y,0.)*.15)*.12;vec3 s=vec3(.02,.03,.05);for(int k=0;k<${lights};k++){vec3 q=L[k].xyz-p;s+=vec3(1.,.6,.25)*20./(1.+dot(q,q));}float a=exp(-de*110./${steps}.);c+=T*(1.-a)*s;T*=a;}gl_FragColor=vec4(c,T);}`})}
+const S=m=>{const s=new T.Scene();const q=new T.Mesh(geo,m);q.frustumCulled=false;s.add(q);return s};
+out.empty=run(RT(W,H),S(new T.MeshBasicMaterial()),cam);
+for(const [nm,q,st,l] of [['quarter 20 steps 8 lights',4,20,8],['half 12 steps 7 lights',2,12,7],['half 20 steps 8 lights',2,20,8],['half 32 steps 8 lights',2,32,8]])out['fog '+nm]=run(RT(W/q,H/q),S(fog(st,l)),cam);
+// city: 430 boxes subdivided, standard material w normal map + 8 point lights, + shadow
+const sc=new T.Scene(),pc=new T.PerspectiveCamera(60,W/H,.2,400);pc.position.set(0,4,20);
+const nt=new T.DataTexture(new Uint8Array(512*512*4).map((_,i)=>i%4==2?255:i%4==3?255:118+Math.random()*20),512,512);nt.wrapS=nt.wrapT=T.RepeatWrapping;nt.generateMipmaps=true;nt.minFilter=T.LinearMipmapLinearFilter;nt.magFilter=T.LinearFilter;nt.needsUpdate=true;
+const im=new T.InstancedMesh(new T.BoxGeometry(14,9,12,10,10,10),new T.MeshStandardMaterial({normalMap:nt,roughnessMap:nt,map:nt}),430);const M=new T.Matrix4();for(let i=0;i<430;i++){M.setPosition((i%20-10)*22+(i%20<10?-6:6),4,-Math.floor(i/20)*20);im.setMatrixAt(i,M)}sc.add(im);
+const fl=new T.Mesh(new T.PlaneGeometry(900,900),im.material);fl.rotation.x=-Math.PI/2;sc.add(fl);sc.add(new T.HemisphereLight(0x8899bb,0x223,.5));
+for(const L of [4,8,12]){while(sc.children.filter(o=>o.isPointLight).length<L){const p=new T.PointLight(0xffaa55,200,60);p.position.set((Math.random()-.5)*30,5,-Math.random()*80);sc.add(p)}out[`city PBR ${L} point lights full res`]=run(RT(W,H,true),sc,pc)}
+const sp=new T.SpotLight(0xffffff,300,80,1);sp.castShadow=true;sp.shadow.mapSize.set(1024,1024);sp.position.set(0,6,10);sp.target.position.set(0,0,-20);sc.add(sp,sp.target);r.shadowMap.enabled=true;out['same + 1 shadowed spot 1024']=run(RT(W,H,true),sc,pc);
+await fetch('/out',{method:'POST',body:JSON.stringify(out,null,1)});
+</script>

@@ -1,0 +1,25 @@
+{
+  "name": "marshlight",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "preview": "vite preview",
+    "bake": "node tools/bake.mjs data/board.svg",
+    "bots": "node tools/play.mjs 1 && node tools/play.mjs .4 && node tools/play.mjs .4 calm && node tools/play.mjs 0 calm",
+    "shots": "node tools/shot.mjs stills \"views=title,start,dark,lit,surge,dawn\""
+  },
+  "dependencies": {
+    "lil-gui": "^0.21.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@dgreenheck/ez-tree": "^1.1.0",
+    "@types/three": "^0.188.0",
+    "meshoptimizer": "^1.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
