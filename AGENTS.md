@@ -86,7 +86,7 @@ To see what one effect does, switch it in G, or set `view.pipe.on` (`ao`, `fog`,
 - **Nothing thinner than a pixel.** Widen it to a pixel and lower its opacity instead (`uPix`), or it flickers.
 - **Texture reads inside a shader branch** need the mip level given by hand. Otherwise the compiler runs the branch for every pixel.
 - **Plants are instanced and lit per vertex.** Lighting them per pixel cost more than the rest of the scene.
-- **Reflections and shadows update on alternate frames**, so a one-frame check can show an old one.
+- **Reflections and shadows update on alternate frames**, so a one-frame check can show an old one. In between, `View.draw` moves and turns the lantern's shadow with the boat; without that the bow flickers while it moves.
 
 ## Checking a change
 
