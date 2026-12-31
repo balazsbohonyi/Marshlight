@@ -84,4 +84,5 @@ Multiplayer, saves, mobile, characters other than the poler, deploy.
 - The tower is OSM way 413313559, not the `water_tower` node: its 10 m square footprint beside Calea 25 Octombrie matches the photo of the castle's water tower. Not confirmed by a local.
 - Textures are CC0 from Poly Haven. Leaf photos are CC0 from ambientCG. All models are generated in code, except the boatman, who was made in Blender.
 - The boatman's 24 garments are joined into five meshes at load. Tufts of fur and hair are drawn in the main view only; the solid shapes under them make the shadow and the reflection, so he needs no light double.
+- The game loads the full 27 MB boatman. An 11 MB copy with squeezed surface maps looked the same but saved only 1 to 2 s at 100 Mbit, so the owner turned it down.
 - He works at the pace of the last two pushes, because the next one cannot be known. Crossfading in the middle of a stroke would pull his hands off the pole, so an early push speeds up the rest of the stroke instead.
