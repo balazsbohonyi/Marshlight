@@ -36,11 +36,15 @@ He knows one thing: the marsh takes whatever is dark. A lit street is still a to
 
 The marsh notices. A horn sounds in the fog, and something starts down a street towards one of his lamps. Boats drift by with nobody in them, and when they see his light, theirs turns red. Green ghosts fly ahead of him and show him where oil is hidden, though late in the night some of them lie. There is whispering where no lamp is lit. The horses in the castle stable scream at things he cannot see. Something large turns over in the water, and he never learns what it is.
 
-Chests, clocks and a cradle have floated out of the flooded houses. He takes aboard what he can, because a better pole and a tighter hull may matter if there is another night like this.
+He is not quite alone. A small black dog has been carried off on somebody's front door, and once aboard it growls at the dark before he sees why. At the end of one canal a loach catcher from Berveni has tied up his boat by a small fire. He asks no questions. He takes scrap and gives lamp oil. In front of the stable, far out on the lawn, two or three horses stand that are only smoke, black and white, and no hoof makes a sound.
+
+Chests, clocks and a cradle have floated out of the flooded houses. He takes aboard what he can, because a better pole and a tighter hull may matter if there is another night like this. Every one of them has a line written, stuck or hidden in it, and he keeps them on a shelf.
 
 When the synagogue, the churches and the cathedral burn on one chain, the marsh stops testing him. Everything it has goes for the tower.
 
 If the tower holds until sunrise, the water goes back to where it is now only a name on old maps, and the streets are streets again. If it goes dark, the marsh keeps the town.
+
+**The other night.** In dry years the bog itself burned. On the peat fire night the sky is red and smoke comes down the streets instead of fog, quick and hungry, and it breaks at the first raised lantern.
 
 ## The Ecsed marsh
 
@@ -110,6 +114,13 @@ The ghosts and the lost things in the game stand for none of these people.
 | The Soldier Monument guards the lamps | By Géza Vida, 1964 ([carei.ro][careim]) |
 | The plane tree protects the park | Planted in 1810, trunk more than two metres thick ([carei.ro][careip]) |
 | Horses panic in the castle stable | The building is real |
+| A canal along the front of the stable | A footpath runs there, on the map and in aerial photos. The water is the game's |
+| Horses of black and white smoke in front of the stable | Invented |
+| The loach catcher from Berveni | Berveni was a centre of the *csíkász*, who caught loach in willow traps ([Csíkászat][csikasz]). This man, his fire and his trade in oil are invented |
+| The dog on a floating door | Invented. He is modelled on the mudi, a small Hungarian herding dog |
+| The peat fire night | The dry marsh did burn and turned the night sky red ([Berey][berey]), and in autumn 1903 some 10 km² of peat caught fire ([Fejér][fejer]). Smoke in the streets of Carei is invented |
+| The things in the chests, cases and cradles | Invented, and they stand for nobody |
+| People behind the lit windows | Invented |
 | A boatman with a pole | Marsh people did use poles and small boats. He himself is invented |
 | Whispers in the fog | Invented. The nearest thing recorded is the "conversation" of the night birds |
 | Something large in the water | Never named. The marsh had its dragon, but the game does not say it is one |

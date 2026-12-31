@@ -4,7 +4,7 @@ import {solids,wallAt} from '../src/solids.ts';
 import assert from 'node:assert/strict';
 const e=JSON.parse(fs.readFileSync('data/osm-raw.json')).elements,K=111320,C=Math.cos(47.6838*Math.PI/180);
 const xy=p=>[(p.lon-22.4668)*K*C,-(p.lat-47.6838)*K],CX=0,CZ=-60,R=380,D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-const STREET=/^(primary|secondary|tertiary|residential|living_street|unclassified|pedestrian)$/,ids={castle:175996705,tower:413313559,synagogue:413176566,church1:413176639,church2:413176822,cathedral:413138994,belltower:413138966,monument:415446334};
+const STREET=/^(primary|secondary|tertiary|residential|living_street|unclassified|pedestrian)$/,ids={castle:175996705,tower:413313559,synagogue:413176566,church1:413176639,church2:413176822,cathedral:413138994,belltower:413138966,monument:415446334,stable:175996694};
 const ways=e.filter(x=>x.type=='way'&&x.geometry),byId=new Map(ways.map(w=>[w.id,w])),poly=w=>{const g=w.geometry.map(xy);if(D(g[0],g.at(-1))<.01)g.pop();return g};
 const inPoly=(p,g)=>{let c=false;for(let i=0,j=g.length-1;i<g.length;j=i++)if((g[i][1]>p[1])!=(g[j][1]>p[1])&&p[0]<(g[j][0]-g[i][0])*(p[1]-g[i][1])/(g[j][1]-g[i][1])+g[i][0])c=!c;return c};
 const area=g=>{let s=0;for(let i=0,j=g.length-1;i<g.length;j=i++)s+=g[j][0]*g[i][1]-g[i][0]*g[j][1];return s/2},cen=g=>[g.reduce((s,p)=>s+p[0],0)/g.length,g.reduce((s,p)=>s+p[1],0)/g.length];
@@ -74,10 +74,15 @@ for(const {i,q} of cs){if(dirs.length>=5)break;const a=ang(nodes[i].p);if(dirs.s
 const treeE=edges.filter(x=>x.park).sort((a,b)=>{const h=q=>{const m=q.pts[q.pts.length>>1];return D(m,[-62,-118])};return h(a)-h(b)})[0];const tq=treeE.pts.reduce((m,p)=>D(p,[-62,-118])<D(m,[-62,-118])?p:m),tn=splitAt(edges.indexOf(treeE),tq);nodes[tn].lm='tree';nodes[tn].label='Platanul din 1810';lm.tree=tn;const tree=[nodes[tn].p[0]+11,nodes[tn].p[1]-9];
 // split long streets
 for(let i=0;i<edges.length;i++){const x=edges[i],L=plen(x.pts);if(L>(x.park?150:160)){const n=Math.ceil(L/130);let want=L/n,acc=0;for(let k=1;k<x.pts.length;k++){const s=D(x.pts[k-1],x.pts[k]);if(acc+s>=want){const t=(want-acc)/s,m=[x.pts[k-1][0]+(x.pts[k][0]-x.pts[k-1][0])*t,x.pts[k-1][1]+(x.pts[k][1]-x.pts[k-1][1])*t];const nn=addNode(m,{});edges.push({...x,a:nn,pts:[m,...x.pts.slice(k)]});x.b=nn;x.pts=[...x.pts.slice(0,k),m];break}acc+=s}}}
+// the stable canal: the real footpath along the front of the long stable (OSM way 1306316723), moved a metre towards the wall so that the water touches it. It comes after the splitting, so older streets keep their numbers.
+// It gets one lamp, its own: with a lamp at both ends as well, the chain to the churches grew longer and the bots won half as often. So its two halves share the last metres of an older canal and end at that canal's lamp
+{const o=poly(byId.get(ids.stable)),g=area(o)<0?o.slice().reverse():o,A=g[3],Z=g[4],L=D(A,Z),d=[(Z[0]-A[0])/L,(Z[1]-A[1])/L],n=[d[1],-d[0]],at=(s,o)=>[A[0]+d[0]*s+n[0]*o,A[1]+d[1]*s+n[1]*o],m=addNode(at(L*.5,4.6),{lm:'stable',label:'Grajdul Károlyi'}),name='Grajdul Károlyi';lm.stable=m;
+ const lead=(q,back)=>{const x=edges[nearestEdge(q)[0]],t=back?x.pts.slice().reverse():x.pts,i=t.reduce((m,p,k)=>D(p,q)<D(t[m],q)?k:m,0);return {n:back?x.b:x.a,q:t.slice(0,i+1)}},u=lead([-5,-3],false),v=lead([-77,159],true),M=nodes[m].p;
+ edges.push({a:u.n,b:m,pts:[...u.q,...smooth([u.q.at(-1),[-14,4],[-25,11],at(-2.5,7.6),at(6,4.6),at(L*.25,4.6),M]).slice(1)],name,park:1,r:6.4},{a:m,b:v.n,pts:[...smooth([M,at(L*.75,4.6),at(L-7,4.6),at(L+4,6.5),at(L+3,13.5),[-101,132],[-86,149],v.q.at(-1)]),...v.q.slice().reverse().slice(1)],name,park:1,r:6.4})}
 // compact ids
 const map=new Map;let c=0;nodes.forEach((n,i)=>{if(!n.dead&&edges.some(x=>x.a==i||x.b==i))map.set(i,c++)});const N=nodes.filter((n,i)=>map.has(i));for(const x of edges){x.a=map.get(x.a);x.b=map.get(x.b);x.len=plen(x.pts)}for(const k in lm)lm[k]=map.get(lm[k]);
 {const s=new Set([0]),q=[0];while(q.length){const u=q.pop();for(const x of edges)for(const [a,b] of [[x.a,x.b],[x.b,x.a]])if(a==u&&!s.has(b)){s.add(b);q.push(b)}}assert.equal(s.size,N.length,'board is one connected network')}
-assert.deepEqual(Object.keys(lm).sort(),['castle','cathedral','churches','florian','monument','synagogue','tower','tree']);for(const k in lm)assert(lm[k]>=0,k);
+assert.deepEqual(Object.keys(lm).sort(),['castle','cathedral','churches','florian','monument','stable','synagogue','tower','tree']);for(const k in lm)assert(lm[k]>=0,k);
 // --- canals as a signed distance grid (positive = open water), 2 m cells
 const G=420,CELL=2,OX=CX-G,OZ=CZ-G,sdf=new Float32Array(G*G).fill(-99);
 const LMP=[...Object.entries(ids).map(([k,id])=>[k,poly(byId.get(id))]),['florian',flo],['tree',sq(...tree,1.5)]];
@@ -86,7 +91,7 @@ const bseg=[];for(const b of bl)for(let i=0;i<b.g.length;i++)bseg.push([b.g[i],b
 const clear=p=>{let m=99;for(const s of bseg)if(Math.abs(s[0][0]-p[0])<60&&Math.abs(s[0][1]-p[1])<60)m=Math.min(m,segD(p,s[0],s[1]));return m};
 const brush=(p,r)=>{const x0=Math.max(0,Math.floor((p[0]-r-12-OX)/CELL)),x1=Math.min(G-1,Math.ceil((p[0]+r+12-OX)/CELL)),z0=Math.max(0,Math.floor((p[1]-r-12-OZ)/CELL)),z1=Math.min(G-1,Math.ceil((p[1]+r+12-OZ)/CELL));for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const d=r-Math.hypot(OX+x*CELL-p[0],OZ+z*CELL-p[1]),i=z*G+x;if(d>sdf[i])sdf[i]=d}};
 const stroke=(q,lo,hi)=>{let pr=null;for(let i=1;i<q.length;i++){const L=D(q[i-1],q[i]),n=Math.max(1,Math.ceil(L/1.5));for(let k=0;k<=n;k++){const p=[q[i-1][0]+(q[i][0]-q[i-1][0])*k/n,q[i-1][1]+(q[i][1]-q[i-1][1])*k/n];let r=lo==hi?lo:Math.max(lo,Math.min(hi,clear(p)-1.2));pr=pr==null?r:pr+(r-pr)*.15;brush(p,pr)}}};
-for(const x of edges)stroke(x.pts,x.park?4.5:4.5,x.park?4.5:8.5);
+for(const x of edges)stroke(x.pts,x.r??4.5,x.r??(x.park?4.5:8.5));
 stroke([...moat,moat[0]],5.5,5.5);for(const n of N)brush(n.p,n.lm?9:7.5);
 // buildings: push walls out of the canals, drop what cannot be saved
 const S2=(p)=>{const x=(p[0]-OX)/CELL,z=(p[1]-OZ)/CELL,i=Math.floor(x),j=Math.floor(z);if(i<0||j<0||i>G-2||j>G-2)return -99;const u=x-i,v=z-j,a=sdf[j*G+i],b=sdf[j*G+i+1],d=sdf[j*G+G+i],f=sdf[j*G+G+i+1];return (a*(1-u)+b*u)*(1-v)+(d*(1-u)+f*u)*v};
@@ -94,7 +99,7 @@ let moved=0,dropped=0;const out=[];
 for(const b of bl){const g=b.g.map(p=>p.slice());let mv=false;for(const p of g)for(let k=0;k<40&&S2(p)>-.9;k++){const gx=S2([p[0]+1,p[1]])-S2([p[0]-1,p[1]]),gz=S2([p[0],p[1]+1])-S2([p[0],p[1]-1]),l=Math.hypot(gx,gz)||1;p[0]-=gx/l*.5;p[1]-=gz/l*.5;mv=true}
  let bad=Math.abs(area(g))<14||Math.sign(area(g))!=Math.sign(area(b.g))||Math.abs(area(g))<Math.abs(area(b.g))*.35;for(let i=0;i<g.length&&!bad;i++){const a=g[i],q=g[(i+1)%g.length];for(let t=0;t<=1;t+=.1)if(S2([a[0]+(q[0]-a[0])*t,a[1]+(q[1]-a[1])*t])>.2)bad=true}
  if(bad){dropped++;continue}if(mv)moved++;if(area(g)<0)g.reverse();const A=Math.abs(area(g)),lv=+b.t['building:levels'],h=lv?lv*3.1+1:/apartments/.test(b.t.building)?15.5:A<60?3.4:A<160?4.6:A<420?6.8:A<900?8.6:10.5;
- out.push({g:g.map(p=>p.map(v=>+v.toFixed(2))),h:+(h+(b.id%7)*.13).toFixed(2),k:b.t.building==='stable'?'stable':/apartments/.test(b.t.building)||lv>3?'block':'house',s:b.id%1000})}
+ out.push({g:g.map(p=>p.map(v=>+v.toFixed(2))),h:+(h+(b.id%7)*.13).toFixed(2),k:/apartments/.test(b.t.building)||lv>3?'block':'house',s:b.id%1000})}
 // audit the canals
 let stuck=0,samp=0;for(const x of edges)for(let i=1;i<x.pts.length;i++)for(let t=0;t<=1;t+=.1){const p=[x.pts[i-1][0]+(x.pts[i][0]-x.pts[i-1][0])*t,x.pts[i-1][1]+(x.pts[i][1]-x.pts[i-1][1])*t];samp++;if(S2(p)<3.2){stuck++;if(stuck<12)console.log("tight",p.map(Math.round),S2(p).toFixed(1),x.name)}for(const [k,g] of LMP)if(polyD(p,g)<1)console.log('canal touches',k,p.map(Math.round))}
 if(!process.env.LOOSE)assert.equal(stuck,0,'every canal centre has 3.2 m of water on both sides');

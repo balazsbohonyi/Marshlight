@@ -5,7 +5,7 @@ import { U } from './mat';
 import type { Pipeline } from './pipeline';
 import type { Sim } from '../sim';
 const P = 11, SEG = .30, COUNT = 3, GREEN = [.44, 1, .02], FIRE = [1.5, .30, .006];
-type Mode = 'off' | 'in' | 'lead' | 'there' | 'out';
+type Mode = 'off' | 'in' | 'lead' | 'there' | 'out'; export type Light = { x: number; y: number; z: number; r: number; g: number; b: number; k: number };
 type Wisp = { st: Mode; t: number; life: number; k: number; lie: boolean; orange: boolean; p: THREE.Vector3; v: THREE.Vector3; S: THREE.Vector3[]; face: THREE.Vector3; path: number[][]; tx: number; tz: number; tick: number; m: THREE.Mesh; r: THREE.Mesh; u: any; col: number[]; seed: number };
 /** Head, shoulders, two reaching arms and a torn shroud, laid along a spine that follows the flight. aB = place along the spine, angle, part (0 body, 1 head, 2 and 3 arms), radius. */
 function shape() {
@@ -32,7 +32,7 @@ void main(){ vec3 V=normalize(cameraPosition-vP); float nv=min(abs(dot(normalize
 export class Wisps {
   scene = new THREE.Scene(); w: Wisp[] = []; next = 55; say: (k: string, x: number, z: number) => void = () => { }; shown: { green: boolean; orange: boolean } = { green: false, orange: false };
   /** Light they shed on walls and water, picked up by the lamp pool. */
-  lights: { x: number; y: number; z: number; r: number; g: number; b: number; k: number }[] = [];
+  lights: Light[] = [];
   constructor(main: THREE.Object3D) {
     const g = shape(); for (let i = 0; i < COUNT; i++) { const S = Array.from({ length: P }, () => new THREE.Vector3()), u: any = { uS: { value: S }, uFace: { value: new THREE.Vector3(0, 0, 1) }, uCol: { value: new THREE.Vector3() }, uTime: U.uTime, uK: { value: 0 }, uSeed: { value: i * .37 }, uNoise: U.uNoise, tD: { value: null }, tF: { value: null }, uNF: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() } };
       const mk = (refl: boolean) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS(refl), transparent: true, depthTest: refl, depthWrite: false, side: THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); m.frustumCulled = false; m.visible = false; m.renderOrder = 6; return m; }, m = mk(false), r = mk(true); r.layers.set(2); this.scene.add(m); main.add(r);

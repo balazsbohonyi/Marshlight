@@ -1,0 +1,64 @@
+// Horses that are not there any more. Three of them, made of black and white smoke, on the lawn in front of the long stable.
+// They stand, graze, walk, and sometimes run a few steps and come apart. They keep their distance and never do anything to anyone.
+import * as THREE from 'three';
+import { U, NL } from './mat';
+import { ground } from './town';
+import type { Sim } from '../sim';
+import type { Pipeline } from './pipeline';
+const N = 3, cl = (v: number) => Math.max(0, Math.min(1, v));
+type Beast = { x: number; z: number; yaw: number; ph: number; v: number; go: number; tx: number; tz: number; k: number; head: number; graze: number; burst: number; wait: number; away: number };
+/** The lawn: s metres along the stable from its castle end, o metres out from its front wall. */
+const S0 = 14, S1 = 106, O0 = 19, O1 = 37;
+export class Horses {
+  scene = new THREE.Scene(); F = Array.from({ length: N }, () => new THREE.Vector4()); G = Array.from({ length: N }, () => new THREE.Vector4()); H = [[0, 0], [1, 0], [.12, 0]].map(q => new THREE.Vector4(q[0], q[1], 1, 0)); u: any; h: Beast[] = []; near = 1e9; at: ((s: number, o: number) => [number, number]) | null = null;
+  constructor() {
+    // body parts as puffs of smoke. aP = horse, part (0 body, 1 leg, 2 neck and head, 3 mane, 4 tail), place along the part, chance; aQ = rest position and size. A negative size is a tongue of flame that rises from that place
+    const P: number[] = [], Q: number[] = []; let s = 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647, put = (f: number, k: number, t: number, x: number, y: number, z: number, r: number) => { P.push(f, k, t, R()); Q.push(x, y, z, r * 2.7); };
+    // a line of rows [place, y, z, radius], read in between. Metres of a real riding horse: 1.6 at the withers, the trunk as deep as the legs below it are long, the head as long as the neck
+    const row = (a: number[][], t: number) => { let i = 0; while (i < a.length - 2 && a[i + 1][0] < t) i++; const p = a[i], q = a[i + 1], k = cl((t - p[0]) / (q[0] - p[0])); return p.map((v, j) => v + (q[j] - v) * k); };
+    const trunk = [[0, 1.17, -.80, .25], [.16, 1.19, -.62, .345], [.38, 1.15, -.28, .325], [.60, 1.11, .06, .345], [.82, 1.13, .40, .365], [1, 1.14, .62, .28]], neck = [[0, 1.30, .54, .33], [.5, 1.58, .78, .25], [1, 1.86, 1.00, .185]], head = [[0, 1.91, 1.08, .165], [.25, 1.83, 1.16, .175], [.55, 1.69, 1.29, .135], [.8, 1.57, 1.40, .108], [1, 1.50, 1.46, .112]];
+    const fore = [[0, 1.02, .02, .19], [.25, 0, .02, .135], [.48, 0, .01, .082], [.56, 0, 0, .075], [.75, 0, 0, .056], [.9, 0, .01, .066], [1, 0, .04, .078]], hind = [[0, 1.02, .04, .27], [.22, 0, .07, .20], [.42, 0, -.05, .105], [.52, 0, -.11, .088], [.75, 0, -.08, .062], [.9, 0, -.05, .068], [1, 0, -.01, .08]];
+    for (let f = 0; f < N; f++) {
+      for (let i = 0; i < 22; i++) { const t = i / 21, q = row(trunk, t); put(f, 0, t, (R() - .5) * .14, q[1], q[2], q[3]); } for (const [y, z, r] of [[1.42, .40, .17], [1.40, .28, .15], [1.38, -.58, .17], [1.02, .66, .20]]) put(f, 0, 0, 0, y, z, r); /* withers, croup and breast */
+      for (const [x, z, n] of [[.17, .50, 0], [-.17, .50, 1], [.17, -.62, 2], [-.17, -.62, 3]]) for (let i = 0; i < 20; i++) { const t = i / 19 * .999, q = row(n < 2 ? fore : hind, t); put(f, 1, t + n * 2, x, 1.02, z + q[2], q[3]); } /* close together, or the legs look like strings of beads */
+      for (let i = 0; i < 9; i++) { const q = row(neck, i / 8); put(f, 2, i / 9, 0, q[1], q[2], q[3]); } for (let i = 0; i < 12; i++) { const q = row(head, i / 11); put(f, 2, 1 + i / 11, 0, q[1], q[2], q[3]); } for (const x of [-.075, .075]) for (let i = 0; i < 3; i++) put(f, 2, 2, x * (1 + i * .15), 2.04 + i * .05, 1.03 + i * .008, .066 - i * .013);
+      for (let i = 0; i < 13; i++) { const t = i / 12; put(f, 3, t, (R() - .5) * .08, 1.54 + .50 * t, .42 + .50 * t, .11); } for (let i = 0; i < 13; i++) { const t = i / 12; put(f, 4, t, 0, 1.38 - .86 * t, -.98 - .20 * Math.sin(t * 2.2), .10 + .05 * Math.sin(t * 3.1)); }
+      // the flames: along the back most of all, then the neck, the head, the mane and the tail, and a few at the legs
+      const lick = (k: number, t: number, x: number, y: number, z: number, r: number) => { put(f, k, t, x, y, z, -r); };
+      for (let i = 0; i < 60; i++) { const t = (i + R()) / 60, q = row(trunk, t); lick(0, t, (R() - .5) * .3, q[1] + q[3] * (R() * 1.1 - .25), q[2], .15 + R() * .08); } for (let i = 0; i < 14; i++) { const q = row(neck, i / 14); lick(2, i / 15, (R() - .5) * .1, q[1] + q[3] * (R() - .3), q[2] - q[3] * R() * .6, .14); } for (let i = 0; i < 10; i++) { const q = row(head, i / 10); lick(2, 1 + i / 10, 0, q[1] + q[3] * .4, q[2], .09); }
+      for (let i = 0; i < 24; i++) { const t = (i + R()) / 24; lick(3, t, (R() - .5) * .1, 1.56 + .50 * t, .38 + .50 * t, .15); } for (let i = 0; i < 18; i++) { const t = (i + R()) / 18; lick(4, t, (R() - .5) * .1, 1.38 - .8 * t, -1.0 - .18 * Math.sin(t * 2.2), .13); } for (let n = 0; n < 4; n++) for (let i = 0; i < 5; i++) { const t = .12 + i * .19, q = row(n < 2 ? fore : hind, t); lick(1, t + n * 2, n % 2 ? -.17 : .17, 1.02, (n < 2 ? .50 : -.62) + q[2], .06 + .05 * (1 - t)); }
+    }
+    const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.getAttribute('position')); g.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(P), 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(new Float32Array(Q), 4)); g.instanceCount = P.length / 4;
+    this.u = { uF: { value: this.F }, uG: { value: this.G }, uH: { value: this.H }, uTime: U.uTime, uNoise: U.uNoise, uL: U.uL, uLC: U.uLC, uMoonCol: U.uMoonCol, uAmb: U.uAmb, tD: { value: null }, tF: { value: null }, uNF: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() } };
+    const m = new THREE.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: `attribute vec4 aP,aQ; uniform vec4 uF[${N}],uG[${N}],uH[${N}]; uniform float uTime; varying vec2 vQ,vR; varying vec4 vS; varying vec3 vP; varying float vT;
+void main(){ int f=int(aP.x+.5); vec4 F=uF[f], G=uG[f], H=uH[f]; if(F.w<.004){ gl_Position=vec4(2.,2.,2.,1.); return; } float k=aP.y, t=aP.z, ph=G.y, am=G.z, A=1., s=abs(aQ.w), fl=step(aQ.w,0.); vec3 p=aQ.xyz; vT=H.x; vQ=position.xy*2.;
+ if(k>.5&&k<1.5){ float n=floor(t*.5), l=t-n*2.; float a=ph+(n<.5?0.:n<1.5?3.3:n<2.5?2.6:5.9), sw=sin(a)*.62*am, kn=max(0.,cos(a))*1.15*am*(n<1.5?1.:.8), up=min(l,.5)*1.02, lo=max(l-.5,0.)*1.02; p+=vec3(0.,-cos(sw)*up,sin(sw)*up)+vec3(0.,-cos(sw-kn)*lo,sin(sw-kn)*lo); vT*=1.-.35*smoothstep(.6,.95,l); }
+ if(k>1.5&&k<3.5){ if(k<2.5&&t>.999){ vec2 c=vec2(1.90,1.05), d=p.yz-c; float g=-.31*G.w, cg=cos(g), sg=sin(g); p.yz=c+vec2(d.x*cg-d.y*sg,d.x*sg+d.y*cg); } vec2 c=vec2(1.30,.50), d=p.yz-c; float g=G.w, cg=cos(g), sg=sin(g); p.yz=c+vec2(d.x*cg-d.y*sg,d.x*sg+d.y*cg); }
+ if(k>2.5&&k<4.5){ vT*=.62; float w=(k<3.5?.10:.16)*(.4+t)*(1.+2.*am); p.x+=sin(uTime*1.3+t*5.+aP.x*2.)*w; p.z-=(k<3.5?.10:.5*t)*am*1.6; p.y+=(k<3.5?0.:.55*t)*am; A=.85; }
+ if(fl>.5){ float q=fract(uTime*(.42+.34*aP.w)+aP.w*9.); p+=vec3(sin(uTime*1.7+aP.w*20.)*.10*q,q*(.34+.30*aP.w),-q*(.08+.62*am)); s*=1.2-.6*q; A*=(1.-q)*min(1.,q*6.)*.8; }
+ p.y+=abs(sin(ph))*.09*am; float b=H.w; vec3 dir=normalize(vec3(sin(aP.w*40.),cos(aP.w*31.)*.8+.3,cos(aP.w*47.))); p+=dir*b*1.6; s*=1.+b*2.; A*=1.-b;
+ float c=cos(G.x), d=sin(G.x); vec3 W=F.xyz+vec3(p.x*c+p.z*d,p.y,-p.x*d+p.z*c); float r=aP.w*6.283+uTime*(aP.w-.5)*.4, cr=cos(r), sr=sin(r); vec4 V=viewMatrix*vec4(W,1.); V.xy+=(fl>.5?position.xy*vec2(.95,1.9):vec2(position.x*cr-position.y*sr,position.x*sr+position.y*cr))*s; vR=V.xy-(viewMatrix*vec4(F.xyz,1.)).xy+aP.x*3.7; vP=W; vS=vec4(-V.z,A*F.w,aP.w,fl); gl_Position=projectionMatrix*V; }`, fragmentShader: `varying vec2 vQ,vR; varying vec4 vS; varying vec3 vP; varying float vT; uniform sampler2D tD,tF,uNoise; uniform vec2 uNF,uPx; uniform float uTime; uniform vec3 uMoonCol,uAmb; uniform vec4 uL[${NL}]; uniform vec3 uLC[${NL}]; float lin(float d){ float z=d*2.-1.; return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x)); }
+void main(){ vec2 uv=gl_FragCoord.xy*uPx; float Z=lin(texture2D(tD,uv).r), d; vec4 fg=texture2D(tF,uv); vec2 e=vQ; if(vS.w>.5) e.x*=1.25+.8*e.y; d=length(e); /* never all of the fog in front of the horse, or its legs turn pale in a straight line where the lawn is behind them */ float f=clamp(vS.x/max(min(Z,190.),vS.x*1.7),0.,1.); /* one pattern climbs over the whole horse, so its edges lick upwards together like fire */ vec2 q=vR*vec2(.55,.30); q.x+=(texture2D(uNoise,vR*.21+vec2(0.,-uTime*.10)).r-.5)*.16; float n=texture2D(uNoise,q+vec2(0.,-uTime*.21)).g*.58+texture2D(uNoise,q*2.6+vec2(uTime*.02,-uTime*.62)).a*.42;
+ float a=smoothstep(.98,.22,d+(n-.5)*mix(.62,1.5,vS.w))*vS.y*.78*clamp((Z-vS.x)/.45,0.,1.); if(a<.004) discard; vec3 L=uMoonCol*.20+uAmb*.55; for(int i=0;i<${NL};i++){ vec3 e=uL[i].xyz-vP; float r2=dot(e,e), R=uL[i].w; if(r2>R*R) continue; L+=uLC[i]*pow(1.-r2/(R*R),2.)/(r2+3.)*.5; }
+ float T=smoothstep(.15,.85,vT); vec3 c=mix(uMoonCol*.006*n,(L+vec3(.030,.038,.046))*(.55+.9*n),T); gl_FragColor=vec4((c*mix(1.,fg.a,f)+fg.rgb*f*.85)*a,a); }` });
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; this.scene.add(mesh);
+  }
+  reset() { this.h = []; for (const f of this.F) f.w = 0; }
+  private spot(sim: Sim) { const s = S0 + Math.random() * (S1 - S0), o = O0 + Math.random() * (O1 - O0), [x, z] = this.at!(s, o); return sim.water(x, z) < -1.4 ? [x, z] : null; }
+  /** Puts horse i somewhere on the lawn, away from the boat and from the others. */
+  private place(i: number, sim: Sim) { const b = sim.boat; for (let k = 0; k < 40; k++) { const p = this.spot(sim); if (!p || Math.hypot(p[0] - b.x, p[1] - b.z) < 26 || this.h.some((o, j) => j !== i && o && Math.hypot(o.x - p[0], o.z - p[1]) < 7)) continue; this.h[i] = { x: p[0], z: p[1], yaw: Math.random() * 6.283, ph: 0, v: 0, go: 0, tx: p[0], tz: p[1], k: 0, head: 0, graze: Math.random() < .5 ? 1 : 0, burst: 0, wait: 3 + Math.random() * 8, away: 0 }; return true; } return false; }
+  update(sim: Sim, dt: number, live: boolean, day: number) {
+    if (!this.at) { const g = sim.w.sites.stable; if (!g) return; const A = g[3], Z = g[4], L = Math.hypot(Z[0] - A[0], Z[1] - A[1]), e = [(Z[0] - A[0]) / L, (Z[1] - A[1]) / L]; this.at = (s, o) => [A[0] + e[0] * s + e[1] * o, A[1] + e[1] * s - e[0] * o]; }
+    const b = sim.boat, c = this.at(60, 20), show = live && day < .02 && Math.hypot(c[0] - b.x, c[1] - b.z) < 125; this.near = 1e9;
+    for (let i = 0; i < N; i++) {
+      if (!this.h[i] || this.h[i].away > 0 && (this.h[i].away -= dt) <= 0 || this.h[i].k <= 0 && !this.h[i].away) { if (!show || !this.place(i, sim)) { this.F[i].w = 0; continue; } } const h = this.h[i], F = this.F[i]; if (h.away > 0) { F.w = 0; continue; }
+      const d = Math.hypot(h.x - b.x, h.z - b.z); this.near = Math.min(this.near, d); if (!show || d < 19) h.burst = Math.max(h.burst, .001); if (h.burst > 0 && (h.burst += dt / 1.9) >= 1) { h.away = show ? 9 + Math.random() * 14 : .1; h.k = 0; F.w = 0; continue; } h.k = Math.min(1, h.k + dt / 3.5);
+      // it stands and grazes, then walks somewhere else. Now and then it runs, and is gone before it gets there
+      if ((h.wait -= dt) < 0 && !h.go) { const p = this.spot(sim); if (p && Math.hypot(p[0] - b.x, p[1] - b.z) > 25) { h.tx = p[0]; h.tz = p[1]; h.go = Math.random() < .25 ? 5.2 : 1.15; h.graze = 0; } else h.wait = 1; }
+      if (h.go) { const dx = h.tx - h.x, dz = h.tz - h.z, l = Math.hypot(dx, dz); let a = Math.atan2(dx, dz) - h.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); h.yaw += a * Math.min(1, dt * 1.6); if (h.go > 2 && l < 7) h.burst = Math.max(h.burst, .001); if (l < 1.2) { h.go = 0; h.wait = 7 + Math.random() * 14; h.graze = Math.random() < .6 ? 1 : 0; } }
+      h.v += (h.go - h.v) * Math.min(1, dt * 1.4); h.x += Math.sin(h.yaw) * h.v * dt; h.z += Math.cos(h.yaw) * h.v * dt; if (sim.water(h.x, h.z) > -1) h.burst = Math.max(h.burst, .001); h.ph += dt * (h.v > 2 ? 3.5 + h.v * 1.25 : h.v * 3.6); h.head += (h.graze - h.head) * Math.min(1, dt * .8);
+      F.set(h.x, ground(sim.water(h.x, h.z), h.x, h.z) - .04, h.z, h.k); this.G[i].set(h.yaw, h.ph, cl(h.v / 1.2) * .55 + cl((h.v - 1.2) / 4) * .5, h.head * 1.75 - .1 * cl(h.v / 5) + .06 * Math.sin(U.uTime.value * .7 + i * 2)); this.H[i].w = h.burst;
+    }
+  }
+  draw(r: THREE.WebGLRenderer, cam: THREE.PerspectiveCamera, p: Pipeline) { if (!this.F.some(f => f.w > .004)) return; const u = this.u; u.tD.value = p.hdr.depthTexture; u.tF.value = p.hist[p.hk].texture; u.uNF.value.set(cam.near, cam.far); u.uPx.value.set(1 / p.w, 1 / p.h); r.setRenderTarget(p.comp); r.render(this.scene, cam); }
+}

@@ -35,6 +35,18 @@ All from [Freesound](https://freesound.org) under [CC0 1.0](https://creativecomm
 | Whispers | [Whispers, 'Schizophrenic' or Ghost-like voices](https://freesound.org/s/423869/) | belarathbone |
 | Whispers | [CrowdWhisper](https://freesound.org/s/144904/) | sketchygio |
 | Rain | [180723 Rain, on water lake, modulating light to med, cottage ONTARIO](https://freesound.org/s/572429/) | TRP |
+| Frogs | [Frogs_In_Pond_While_Kayaking_Blue_Eye_Gjirokaster_Albania](https://freesound.org/s/872733/) | SignatureSoundsOrg |
+| Owl | [Tawny Owl in Molkom, Sweden - Cleaned](https://freesound.org/s/864872/) | sound368 |
+| Owl | [Tawny owl hooting](https://freesound.org/s/745208/) | Patrick_Corra |
+| Birds at dawn | [Woodland dawn chorus Stereo .flac](https://freesound.org/s/571473/) | JohnBlackburn14 |
+| Thunder | [Distant Thunder.wav](https://freesound.org/s/648668/) | Bansemer |
+| Thunder | [distant rumble of thunder.wav](https://freesound.org/s/570334/) | freemanwalking |
+| The dog in the boat, growling | [25 low growl](https://freesound.org/s/733320/) | annieroze |
+| The dog in the boat, growling | [Low dog growl](https://freesound.org/s/829986/) | randbsoundbites |
+| The dog in the boat, whining | [Whining Dog](https://freesound.org/s/462660/) | Breviceps |
+| The dog in the boat, whining | [dog whine.wav](https://freesound.org/s/505827/) | jedg |
+| Behind lit windows, piano | [Detuned_Piano_CrappyWaltz.wav](https://freesound.org/s/449750/) | RutgerMuller |
+| Behind lit windows, voices | [Muffled Talking](https://freesound.org/s/528615/) | PuplPndaHimwx |
 
 ## Music
 
@@ -67,7 +79,7 @@ Streets, water and building outlines: © [OpenStreetMap](https://www.openstreetm
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | thinning the trees (build time only) | MIT |
 | [Vite](https://github.com/vitejs/vite), [TypeScript](https://github.com/microsoft/TypeScript) | building | MIT, Apache 2.0 |
 
-The boatman was modelled, rigged and animated for this game in Blender. The textures of his pole, hair and fur were made by script.
+The dog was sculpted for this game by script (`tools/dog.mjs`), and the loach catcher and the horses are made in code. The boatman was modelled, rigged and animated for this game in Blender; the loach catcher wears a copy of the same body and clothes in other colours. The textures of his pole, hair and fur were made by script.
 
 The two skies are HDR photographs, cropped and re-encoded for the game by `tools/skies.mjs`.
 

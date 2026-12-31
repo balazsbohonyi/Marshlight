@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { U, NL, RAIN } from './mat';
 import type { Pipeline } from './pipeline';
-import type { Sim } from '../sim';
+import { T, type Sim } from '../sim';
 const BOX = [[9, 1500, .16], [22, 4200, .27], [52, 6500, .44]], HITS = 1100, RIM = 110;
 const sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const LIT = `vec3 lit(vec3 p,vec3 V){ vec3 c=uAmb*.55+uMoonCol*(.16+1.5*pow(max(dot(-V,uMoonDir),0.),10.)); for(int i=0;i<${NL};i++){ vec3 d=uL[i].xyz-p; float r2=dot(d,d), R=uL[i].w; if(r2>R*R) continue; c+=uLC[i]*pow(1.-r2/(R*R),2.)/(r2+1.5)*(.22+1.5*pow(max(dot(-V,d*inversesqrt(r2+.01)),0.),6.)); } return c; }`;
@@ -28,13 +28,20 @@ void main(){ gl_Position=vec4(2.,2.,2.,1.); vC=vec3(0.); vA=vD=vT=0.; vQ=positio
  else { float z=(k.x*2.-1.)*3.1, l=pow(abs(z)/3.3,3.2)*.42, x=.66*pow(max(0.,1.-pow(abs(z)/3.3,2.6)),.62)+.015; p=(uHull*vec4((k.y<.5?-1.:1.)*(x+.01),.31+l*1.15,z,1.)).xyz; s=.03+.03*aR.z; }
  if(fract(aR.z*53.7+n*.618)>rainAt(p.xz)) return; vec3 e=cameraPosition-p; float d=length(e); vec3 S=normalize(cross(vec3(0.,1.,0.),e)+1e-5); s=max(s,uPix*d*1.6); vec4 q=viewMatrix*vec4(p+S*vQ.x*s+vec3(0.,(vQ.y+1.)*s,0.),1.); vD=-q.z-.05; vA=smoothstep(17.,7.,d)*(1.-vT)*.9; vC=lit(p,e/d); gl_Position=projectionMatrix*q; }`, 'varying float vT; ' + FS('{ float x=vQ.x, y=vQ.y*.5+.5, up=vT*(1.-vT)*4.; float w=.05+.10*(1.-y)*(1.-y); float jet=exp(-x*x/(w*w))*smoothstep(up*.80,up*.30,y)*smoothstep(1.,.45,vT); vec2 b=vec2(-.10-.42*vT,up*.58+.03), c=vec2(.07+.55*vT,up*.40+.03), e=vec2(.03*sin(vA*90.),up*.88); float bd=exp(-dot(vec2(x,y*1.)-b,vec2(x,y)-b)*320.)+exp(-dot(vec2(x,y)-c,vec2(x,y)-c)*420.)+exp(-dot(vec2(x,y)-e,vec2(x,y)-e)*380.); k*=min(1.,jet*.55+bd*.9); }'));
   }
-  reset() { this.on = false; this.t = this.at = this.over = this.clock = this.hold = 0; this.cell.set(0, 0, 1, 0); U.uDamp.value = U.uOver.value = 0; this.next = 30 + Math.random() * 55; }
+  /** Lightning, only while it rains and not in every shower. The clouds light up from behind two or three times within a second, softly, and the thunder comes when sound has had time to travel. */
+  bolt = { t: -1, next: 20, k: 0, far: 0, said: true, hits: [] as number[][], n: 0 }; storm = false; say: (k: string, x: number, z: number) => void = () => { };
+  private flash(sim: Sim, dt: number, dawn: number) {
+    const q = this.bolt, B = U.uBolt.value as THREE.Vector4; if (this.on && this.storm && this.over > .22 && dawn <= 0 && q.t < 0 && (q.next -= dt) < 0) { const a = Math.random() * 6.283, y = .10 + Math.random() * .22, l = Math.hypot(1, y); q.t = 0; q.n++; q.far = 900 + Math.random() * 1900; q.said = false; q.next = 14 + Math.random() * 34; B.set(Math.cos(a) / l, y / l, Math.sin(a) / l, 0); let t = .02; q.hits = []; for (let i = 0, n = 2 + (Math.random() * 2 | 0); i < n; i++) { q.hits.push([t, (i ? .4 + Math.random() * .6 : .55 + Math.random() * .3), .10 + Math.random() * .22]); t += .16 + Math.random() * .30; } }
+    if (q.t < 0) { q.k = B.w = 0; return; } q.t += dt; let k = 0; for (const [t, v, d] of q.hits) if (q.t > t) k = Math.max(k, v * Math.min(1, (q.t - t) / .035) * Math.exp(-(q.t - t) / d)); q.k += (k - q.k) * Math.min(1, dt * 34); B.w = q.k * 1.9 * (1.25 - q.far / 5600);
+    if (!q.said && q.t > q.far / 343) { q.said = true; this.say('thunder', sim.boat.x + B.x * q.far * .06, sim.boat.z + B.z * q.far * .06); } if (q.said && q.k < .002) q.t = -1;
+  }
+  reset() { this.bolt.t = -1; this.bolt.k = 0; this.bolt.n = 0; U.uBolt.value.w = 0; this.on = false; this.t = this.at = this.over = this.clock = this.hold = 0; this.cell.set(0, 0, 1, 0); U.uDamp.value = U.uOver.value = 0; this.next = 30 + Math.random() * 55; }
   /** A new shower somewhere near the boat, never the same size, strength or length. */
-  start(sim: Sim, peak = .5 + Math.random() * .5) { const b = sim.boat, a = Math.random() * 6.283, r = 105 + Math.random() * 90, w = Math.random() * 6.283, v = .5 + Math.random() * 1.7, d = r * Math.random() * .6; this.on = true; this.t = 0; this.dur = 45 + Math.random() * 65; this.peak = peak; this.wind.set(Math.cos(w) * v, Math.sin(w) * v); this.cell.set(b.x + Math.cos(a) * d, b.z + Math.sin(a) * d, r, 0); }
+  start(sim: Sim, peak = .5 + Math.random() * .5) { const b = sim.boat, a = Math.random() * 6.283, r = 105 + Math.random() * 90, w = Math.random() * 6.283, v = .5 + Math.random() * 1.7, d = r * Math.random() * .6; this.on = true; this.storm = Math.random() < .6; this.bolt.next = 9 + Math.random() * 14; this.t = 0; this.dur = 45 + Math.random() * 65; this.peak = peak; this.wind.set(Math.cos(w) * v, Math.sin(w) * v); this.cell.set(b.x + Math.cos(a) * d, b.z + Math.sin(a) * d, r, 0); }
   /** How hard it rains here, 0 to 1. The same sum as rainAt() in the shaders. */
   here(x: number, z: number) { const c = this.cell; return c.w * (1 - sm(.55, 1, Math.hypot(x - c.x, z - c.y) / c.z)); }
   update(sim: Sim, dt: number, live: boolean, dawn: number) {
-    const b = sim.boat, c = this.cell; if (live) { this.clock += dt; if (!this.on && this.clock > this.next && dawn <= 0 && sim.phase !== 'won') this.start(sim); }
+    const b = sim.boat, c = this.cell; this.flash(sim, dt, dawn); if (live && !T.peat) { this.clock += dt; if (!this.on && this.clock > this.next && dawn <= 0 && sim.phase !== 'won') this.start(sim); }
     if (this.hold) { if (!this.on) this.start(sim, this.hold); this.t = 30; this.dur = 99; this.peak = this.hold; c.x = b.x; c.y = b.z; c.z = 130; } // tests keep it raining
     if (this.on) { this.t += dt; if ((dawn > 0 || sim.phase === 'won') && this.t < this.dur - 6) this.dur = this.t + 6; c.x += this.wind.x * .8 * dt; c.y += this.wind.y * .8 * dt; const gust = .86 + .14 * Math.sin(this.t * .37) * Math.sin(this.t * .83 + 1); c.w = this.peak * sm(7, 19, this.t) * (1 - sm(this.dur - 12, this.dur, this.t)) * gust; if (this.t > this.dur) { this.on = false; c.w = 0; this.next = this.clock + 35 + Math.random() * 80; } }
     this.at = this.here(b.x, b.z); const near = this.on ? sm(0, 9, this.t) * (1 - sm(this.dur - 14, this.dur, this.t)) * this.peak * (1 - sm(.8, 1.5, Math.hypot(b.x - c.x, b.z - c.y) / c.z)) : 0; this.over += (near - this.over) * (1 - Math.exp(-dt / 4)); U.uOver.value = this.over;

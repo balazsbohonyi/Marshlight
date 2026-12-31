@@ -2,7 +2,7 @@
 task: Marshlight, a realistic browser 3D game on the real map of Carei
 slug: marshlight
 phase: climbing
-progress: 31/37
+progress: 47/53
 started: 2026-12-30
 principal_stated_goal: "Create something awesome tonight. Come up with an original idea for a 3d game that involves the city of Carei, Romania, and more specifically it's map. The game should look very realistic, using normal maps, ambient occlusion, volumetric fog, realistic light, subsurface scattering, weight maps and anything that's needed to create a realistic 3D game which is fun to play, it's engaging and appealing too. [...] Use threejs, should be able to run in a browser using my video card on my laptop. [...] Generating realistic sounds and atmospheric music should be part of the game."
 ---
@@ -22,8 +22,11 @@ A playable night in the flooded centre of Carei, on its real street network, tha
 - **Boat:** Space pushes the pole; a push 0.9 to 1.3 s after the last one is stronger. W poles for you, without the bonus. A/D steer.
 - **Oil (100):** never spent on moving. Lighting 8 (first night 6), raised lantern 3/s, fog contact 4/s (2.5). Snuffing a lamp returns 6 and baits the fog. Refill within 20 m of the walls of the castle, the tower and every linked landmark. Barrels hold 15.
 - **Fog:** picks a target, sounds a horn 20 s ahead (28), travels along streets, drains a lamp in 15 s (26), longer on a loop. A raised lantern drives it off. In the last stand one bank always goes for the tower and drains it in 20 s (25).
-- **Landmark powers:** bells at the churches and the cathedral clear 160 m; the synagogue is a second root that never goes out; the Soldier Monument halves draining; Saint Florian halves the cost of lighting; the 1810 plane tree protects the park lamps.
-- All numbers live in `T` and `CALM` in src/sim.ts and can be changed live with G.
+- **Landmark powers:** bells at the churches and the cathedral clear 160 m; the synagogue is a second root that never goes out; the Soldier Monument halves draining; Saint Florian halves the cost of lighting; the 1810 plane tree protects the park lamps; with the stable linked the horn sounds 5 s earlier. The stable is not needed to win.
+- **Loach catcher:** moored at the end of one canal, on the map from the start. 1 scrap buys 20 oil, four times a night.
+- **Dog:** stranded in a dark street near the start. Aboard, he looks and growls towards a ghost boat within 60 m or fog within 85 m that you cannot see. He changes no rule.
+- **Peat fire night:** a third night, never offered first. Smoke instead of fog: sooner, more often, faster, two at a time later, but a raised lantern breaks it in .45 s. Three ghost boats that see farther. No rain. Landmarks stay won.
+- All numbers live in `T`, `CALM` and `PEAT` in src/sim.ts and can be changed live with G.
 
 ## Claims
 Each names the probe that would prove it wrong.
@@ -68,6 +71,21 @@ Each names the probe that would prove it wrong.
 - [ ] N4, N12: more frightening, and the new sounds. Open: levels are safe (peak below 1.0), the owner has to judge.
 - [x] Anti C13: it must not become errands: no oil spent on moving, and every surge attack is announced (sim assertions). Evidence: assertions in tools/play.mjs pass.
 - [x] Anti C14: it must not be murky black: mean brightness of play stills stays above a set floor (measured stills). Evidence: play stills measured 134 65 113 146 74 130 of 255 (first five from the look script, then live play).
+
+### Fourth round
+Asked for by the owner: people in lit streets, a dog, stories for the lost things, real frogs, owl and dawn birds, the loach catcher, the peat fire night, the stable canal, ghost horses, the next lamp on the maps, drops on the glass and lightning.
+- [x] F1: a canal runs along the front of the stable where the real footpath is, its water reaches the wall, and a boat can travel all of it both ways (bake assertions, scripted drive in Node). Evidence: bake assertions pass; driven both ways in Node in 54 s without a bump; seen from the canal in stills. That a footpath runs there comes from an aerial photo and OpenStreetMap.
+- [x] F2: the stable is a landmark: it has a lamp, a name, oil while linked and a power of its own, but it is not needed to win (bot runs, stills, help text). Evidence: refill, name and lamp checked in Node, on both maps in stills, power and help text read; it is not among the three goals.
+- [x] F3: the next lamp is marked on the small map, on its rim when it is farther away, and on the big map; it is always the same lamp as the mark on the screen (compared in many boat positions). Evidence: 40 boat positions, always the same lamp as on the screen, off-map ones on the rim, 0 wrong.
+- [x] F4: the loach catcher waits at a dead end, is on both maps from the start, trades oil for scrap a limited number of times, and the boat cannot pass through him (scripted trades and drives in Node, stills). Evidence: he turns up at all six dead ends and on each of 40 seeds; trades with real keys on the production build: 1 scrap for 20 oil, refused with none left, four a night; the boat stops at his hull.
+- [x] F5: the peat fire night plays from start to win and loss, looks and behaves differently, and leaves nothing behind in the other two nights (bots, all three nights in turns in one page). Evidence: best and average bot win 25 of 32 each, passive 0 of 16; nine changes of night in one page left every rule number, colour and light as it was.
+- [x] F6: the dog is found on a dark street, comes aboard, and turns and growls towards a ghost boat or fog before it is in sight; he changes no rule (scripted scene, stills). Evidence: 40 of 40 seeds have a dog; scripted: whines, hops aboard, turns his head and growls at a boat behind him or behind a wall, silent when it is in plain view, 75 m away or not there, and back on his door on a new night. He only reads the simulation.
+- [x] F7: some lit windows have people and moving curtains, and faint sounds; both stop with the lamp (stills of one wall with the lamp on and off, sound log). Evidence: seen in close stills with every window filled for the test; about a quarter of the lit windows have somebody. A wall with a voice behind it was found at 39 of 57 lamps, and the sound is cut with the lamp. The owner has to judge the sound.
+- [x] F8: every lost thing has a line of its own, and the shelf survives a reload, an old save and a broken save (tests of src/yard.ts). Evidence: tested in Node with a store of its own: empty, old, broken and wrong-typed saves load; all 24 lines come up. On the real page: two finds with their lines, the shelf on the end screen after a peat night, both still there after a reload.
+- [x] F9: frogs, owl, dawn birds and thunder are CC0 recordings, listed in LICENSES.md; no animal is synthesised any more (grep, file list). Evidence: the synthesised frogs, owl and dawn birds are gone from src/audio.ts; twelve recordings listed with their pages, each marked CC0 there. Levels checked, not listened to.
+- [x] F10: horses of black and white smoke stand and move far out on the lawn in front of the stable and never come near (stills, distances logged). Evidence: seen from the canal in stills; placed at least 26 m from the boat, gone when it is nearer than 19 m. Reshaped to real proportions with rising flames, black ones without white smoke: stills of standing, walking, running and grazing horses on the first, hard and peat nights.
+- [x] F11: in rain a few small drops sit on the picture, and lightning sometimes lights the clouds from behind, with thunder after it; neither happens in dry weather (stills, frame sequence, counted flashes in simulated hours). Evidence: stills in rain; 12 frames of one flash; eight simulated nights of 15 minutes: 2 to 10 flashes, none in dry weather, one thunder for each.
+- [x] Anti F12: the two old nights are not easier or harder than before beyond chance, and the picture is not slower beyond the noise (32 bot nights per setting before and after; old and new timed in turns in three views). Before: hard night best bot 14 of 32, average bot 0; first night 32, 29 and passive 13. Evidence: 64 nights: hard, best bot 24 before and 25 after; 32 nights: first night, average bot 29 and 31; passive 26 and 21 of 64. Speed in turns in three views, two to four runs each: the same within what two runs of one version differ (13 to 17 ms on the graphics chip). The bots never trade, so the oil of the loach catcher is not in these numbers. 600 whole frames read back without NaN or infinity.
 
 ## Out of scope tonight
 Multiplayer, saves, mobile, characters other than the poler, deploy.

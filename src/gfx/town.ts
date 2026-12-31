@@ -23,8 +23,8 @@ export class Town {
     this.terrain();
     // --- ordinary houses
     const tints: [number, number, number][] = [[1.1, 1, .82], [1.18, .98, .66], [1, .84, .68], [.86, .95, .84], [.98, .98, .95], [1.12, .88, .74], [.84, .9, .98], [1.2, 1.1, .86]];
-    for (const b of w.buildings) if (b.k !== 'stable') house(B, b, tints[b.s % tints.length], (x, z) => sim.water(x, z));
-    const vines: Creeper[] = [], wet = (x: number, z: number) => sim.water(x, z); for (const b of w.buildings) if (b.k !== 'stable') creep(vines, b.g, b.s, (b.s % 7) / 7 * .75 + .12, .13, wet, ground); creep(vines, w.sites.castle, 3, .8, .24, wet, ground, 1.35); creep(vines, w.sites.synagogue, 8, .42, .16, wet, ground, 1.1); creep(vines, w.sites.cathedral, 9, .3, .1, wet, ground, 1.1);
+    for (const b of w.buildings) house(B, b, tints[b.s % tints.length], (x, z) => sim.water(x, z));
+    const vines: Creeper[] = [], wet = (x: number, z: number) => sim.water(x, z); for (const b of w.buildings) creep(vines, b.g, b.s, (b.s % 7) / 7 * .75 + .12, .13, wet, ground); creep(vines, w.sites.castle, 3, .8, .24, wet, ground, 1.35); creep(vines, w.sites.synagogue, 8, .42, .16, wet, ground, 1.1); creep(vines, w.sites.cathedral, 9, .3, .1, wet, ground, 1.1);
     const lm = landmarks(B, w); this.lights = lm.lights;
     for (const q of lm.spots) { const m = new THREE.Mesh(statue(sculpts.florian, L.stone, 8, [.115, .078, .050], 1.7, q.s), this.mat); m.position.set(q.x, q.y, q.z); m.rotation.y = q.r; m.castShadow = m.receiveShadow = true; g.add(m); }
     for (const m of B.meshes(this.mat)) g.add(m); for (const m of B.meshes(this.fineMat, false, B.fch)) { m.layers.set(1); this.fine.push(m); g.add(m); }
