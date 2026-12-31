@@ -4,6 +4,10 @@ The marsh has come back for Carei. You pole a boat through the flooded streets, 
 
 It is a 3D browser game on the real street map of the centre of Carei, Romania, built with three.js and TypeScript.
 
+The marsh is real. The huge Ecsed marsh began just north of the town until 1898, when a society led by a count of Carei drained it. In the game the water comes back for one night. The streets are the board, light is the only thing that keeps them a town, and the fog comes for every lamp you light.
+
+[STORY.md](STORY.md) has the whole story: the idea of the game, the tale of the night, the history of the marsh and of Carei, and what is real and what is invented.
+
 ## Run it
 
 ```
