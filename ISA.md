@@ -2,7 +2,7 @@
 task: Marshlight, a realistic browser 3D game on the real map of Carei
 slug: marshlight
 phase: climbing
-progress: 28/34
+progress: 31/37
 started: 2026-12-30
 principal_stated_goal: "Create something awesome tonight. Come up with an original idea for a 3d game that involves the city of Carei, Romania, and more specifically it's map. The game should look very realistic, using normal maps, ambient occlusion, volumetric fog, realistic light, subsurface scattering, weight maps and anything that's needed to create a realistic 3D game which is fun to play, it's engaging and appealing too. [...] Use threejs, should be able to run in a browser using my video card on my laptop. [...] Generating realistic sounds and atmospheric music should be part of the game."
 ---
@@ -33,7 +33,7 @@ Each names the probe that would prove it wrong.
 - [x] C4: the boat cannot leave the canals or get stuck in walls (random-input run against the distance grid). Evidence: 20 random drives of 90 s: never less than 1.35 m of water under the boat.
 - [x] C5: the game plays from title to win, loss and restart in a real browser (played in Chrome). Evidence: win, loss and restart played live in headless Chrome on the real GPU, with goals or losses forced to save time; a full unaided win only by bots in Node. Every control tested with real key events on the production build. Start, settings and pause also clicked in the installed Chrome while the laptop was locked, so no picture there.
 - [ ] C6: normal maps, ambient occlusion, volumetric fog, subsurface scattering and weight maps are each visible (toggled stills). Open: fog, scattering and weight maps seen in the new stills; normal maps and ambient occlusion were toggled on the first version only, not again after the art pass.
-- [x] C7: at 1920x1200 on the 780M the full game holds a playable frame rate, median 45 fps or better (timed run with the surge active). Evidence: 40 s of bot play in headless Chrome on the real graphics chip, after the second play test: median 16.7 ms, 50.5 fps average, p95 33.4 ms, rendered at 1267x792 and scaled up. First version: 51 fps at 1190x744.
+- [x] C7: at 1920x1200 on the 780M the full game holds a playable frame rate, median 45 fps or better (timed run with the surge active). Evidence: 40 s of bot play in headless Chrome on the real graphics chip, after the second play test: median 16.7 ms, 50.5 fps average, p95 33.4 ms, rendered at 1267x792 and scaled up. First version: 51 fps at 1190x744. With the Blender boatman, same kind of run: median 16.7 ms, 54 fps average, p95 33.4 ms at 1267x792. Against the build before him at a fixed 1267x792, five pairs of 18 s: median 16.7 ms in all ten; average 57, 56, 56, 56, 58 fps before, 57, 46, 54, 56, 56 after.
 - [x] C8: every key view is readable at night: start, dark street, lit loop, each landmark, attack (viewed stills). Evidence: stills of start, dark street, park, lit street, each landmark and a real attack viewed after the art pass.
 - [x] C9: castle, tower, synagogue, twin churches and cathedral are recognisable beside their photos (viewed stills). Evidence: new stills viewed; judged by the author only.
 - [x] C10: sound effects and music are audible, not clipping, and follow fog, network and dawn (offline render levels). Evidence: offline render levels re-run on the final mix; stroke stands 16 dB above the background above 200 Hz, standing still and at full speed. The owner found the first sounds too electronic; they were replaced by recordings in the third round.
@@ -47,7 +47,7 @@ Each names the probe that would prove it wrong.
 - [x] C20: plants near walls do not sparkle (second difference between frames, camera still, five spots). Evidence: 5.1, 1.0, 1.6, 10.4, 3.5 before; 1.1, 0.4, 0.2, 5.9, 0.3 after.
 - [x] C21: showers come by chance, show on the water and end by dawn, and the rules do not know them (twelve simulated nights, stills, bots). Evidence: 2 to 5 showers in ten minutes, rain 11 to 28% of the time; rings seen in stills.
 - [x] R1 to R4: wake and foam trail behind the boat, four lamp designs with one to three lights, three wall lanterns on the castle, dry boat. Evidence: stills viewed.
-- [x] R5, R17: the boatman works with his whole body and the boat rides on springs. Evidence: measured over 14 s of poling: hips travel 10 to 15 cm, torso bends 27 and turns 71 degrees, planted feet move 0.000; heave 7.4 cm, pitch 4.1 and roll 10.4 degrees peak to peak; wrists stay 3 to 6 cm from the pole.
+- [x] R5, R17: the boatman works with his whole body and the boat rides on springs. The boatman's numbers are those of the first, coded man; B1 replaces them. Evidence: measured over 14 s of poling: hips travel 10 to 15 cm, torso bends 27 and turns 71 degrees, planted feet move 0.000; heave 7.4 cm, pitch 4.1 and roll 10.4 degrees peak to peak; wrists stay 3 to 6 cm from the pole.
 - [x] R6 to R11: moonlit clouds and shafts through leaves, 1001 trees in 14 models, 1500 shrubs, 17000 reeds, 114000 grass and bank plants, new shore, lighter water. Evidence: stills viewed.
 - [x] R12 to R14: monument, castle and Saint Florian rebuilt from the owner's photos. Evidence: stills compared with the photos, judged by the author only.
 - [ ] R15: the stroke sounds like water. Open: built from bubbles, spectrogram and levels look right, the owner has to judge by ear.
@@ -61,6 +61,9 @@ Each names the probe that would prove it wrong.
 - [x] Third R7, R8, R10, Nerve, Salvage: four or five ghost boats, stars, comets, flying ghosts, boatyard. Evidence: each forced and viewed; Nerve farming and save tests pass.
 - [x] Third P1 to P5: materials, reflections, haze, lens blur, HDR skies. Evidence: stills and dawn flight viewed, cost measured.
 - [x] Boat and boatman: scanned wood inside and outside, cloth, fur, face and hands. Evidence: stills at night, dawn, covered, rolled 7 degrees both ways and ten points of the stroke; cost 20.2 to 21.0 ms.
+- [x] B1: the boatman from Blender replaces the coded one, with his own pole: every push plays a stroke on its side, hands stay on the pole, also while he ducks and leans, no jumps after a restart (scripted pushes against the real boat code, real keys on the production build). Evidence: 265 scripted pushes, none on the wrong side; ducking and leaning move his hands 0.0 mm, and his elbows do not flip (largest step in a frame 9 cm, 7 without; it was 35 before a fix); splash in the frame the stroke starts. A push that comes in the middle of a stroke waits until he has brought the pole round: at most .21 s, 0 with W. Bot results are the same to the letter.
+- [x] B2: he is lit, wet, shadowed and mirrored like the rest, and costs no measurable speed (stills close up and from the normal camera, by night, in rain and at dawn; him switched on and off in one view). Evidence: stills viewed by the author only; about .3 ms of 17, within the noise; in paired runs the build that ran second read slower on the graphics chip, whichever it was; no broken pixels and no more flicker than the old man, dry and in rain. Start page 22 MB heavier, 88 against 66; from this disk equally fast, at 100 Mbit about 15.5 s against 14.
+- [x] B3: the stroke sound fits the new stroke: the part where the pole leaves the water was moved .18 s earlier to match him. Evidence: the owner listened and says it sounds right.
 - [ ] Third R1 to R4: natural sounds, more dogs, audible music. Open: recordings in place and levels measured, the owner has to judge by ear.
 - [ ] N4, N12: more frightening, and the new sounds. Open: levels are safe (peak below 1.0), the owner has to judge.
 - [x] Anti C13: it must not become errands: no oil spent on moving, and every surge attack is announced (sim assertions). Evidence: assertions in tools/play.mjs pass.
@@ -79,4 +82,6 @@ Multiplayer, saves, mobile, characters other than the poler, deploy.
 - Reflections and shadow maps update on alternate frames.
 - The idea came from seven, rated by an independent agent; the plan from a three-round roundtable. See docs/.
 - The tower is OSM way 413313559, not the `water_tower` node: its 10 m square footprint beside Calea 25 Octombrie matches the photo of the castle's water tower. Not confirmed by a local.
-- Textures are CC0 from Poly Haven. Leaf photos are CC0 from ambientCG. All models are generated in code.
+- Textures are CC0 from Poly Haven. Leaf photos are CC0 from ambientCG. All models are generated in code, except the boatman, who was made in Blender.
+- The boatman's 24 garments are joined into five meshes at load. Tufts of fur and hair are drawn in the main view only; the solid shapes under them make the shadow and the reflection, so he needs no light double.
+- He works at the pace of the last two pushes, because the next one cannot be known. Crossfading in the middle of a stroke would pull his hands off the pole, so an early push speeds up the rest of the stroke instead.

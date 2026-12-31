@@ -11,7 +11,9 @@ async function scans(names: string[], S: number): Promise<Scans> {
   await Promise.all(names.map(async (k, i) => { const [d, n, a] = await Promise.all(['d', 'n', 'a'].map(q => px(`boat/${k}_${q}.webp`))), D = o.d.image.data as Uint8Array, N = o.n.image.data as Uint8Array, at = i * S * S * 4; D.set(d, at); for (let p = 0; p < S * S * 4; p += 4) { N[at + p] = n[p]; N[at + p + 1] = n[p + 1]; N[at + p + 2] = a[p + 1]; N[at + p + 3] = a[p]; } }));
   for (const t of [o.d, o.n]) { t.needsUpdate = true; t.onUpdate = (q: any) => { q.image.data = null; q.onUpdate = null; }; } return o;
 }
-export const loadScans = async () => { const [wood, cloth] = await Promise.all([scans(WOODS, 2048), scans(CLOTHS, 1024)]); return { wood, cloth }; };
+export const loadScans = () => scans(WOODS, 2048);
+/** Cloth for the first boatman in man.ts, no longer used. */
+export const loadCloth = () => scans(CLOTHS, 1024);
 
 const K = { wood: 0, iron: 1, rope: 2, end: 3, lap: 4, pole: 5 };
 type O = { l?: number; t?: number[]; kind?: number; tar?: number; seed?: number; r?: number; ao?: (p: V) => number; flip?: boolean; open?: boolean };

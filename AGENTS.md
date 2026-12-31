@@ -52,7 +52,7 @@ One idea holds it together: **everything reads the same light and the same weath
 - Two surfaces are blended per point (weight maps) by noise, height above the water and the brightness of the texture, so plaster breaks off along real edges. Streaks, cracks, damp, moss and the tide line go on top.
 - Wet means darker and smoother: lower the colour and the roughness together.
 - Close up, fine grain and scratches fade in, so nothing looks like plastic. Windows are set back with parallax and wake with the light grid.
-- The ground, plants and water have their own cheaper shaders. Boat and boatman have their own scans in `public/boat/`. Leaves and skin let some light through (subsurface scattering).
+- The ground, plants and water have their own cheaper shaders. The boat has its own scans in `public/boat/`. The boatman is a glTF model from Blender (`public/man/`) with standard materials; `src/gfx/boatman.ts` adds rain and a soft edge light from `U`. Leaves let some light through (subsurface scattering).
 
 **Light.** The moon, or the sun at dawn, casts one shadow map that follows the boat. The lantern casts its own shadows. The nearest lamps come from a fixed pool. Two HDR skies, with the clouds in front, are turned into environment maps that light and reflect in every PBR surface. Occlusion comes twice: baked into the models, and screen-space at two sizes for corners and whole walls.
 

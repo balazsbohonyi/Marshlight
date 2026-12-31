@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { Build, M } from './build';
 import { L } from './assets';
-import { Man } from './man';
-import type { Sculpt } from './sculpt';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { Boatman } from './boatman';
 import { boatMaterial, buildSkiff, Scans } from './skiff';
 /** Horn panes: the flame shows through as a bright drop, the horn around it glows amber, clouded and sooty towards the top, with thin lead bars. */
 const GLOW = `{ vec3 d=normalize(vW); float t=-dot(vQ.xz,d.xz)/max(1e-4,dot(d.xz,d.xz)); vec3 c=vQ+d*t; float w=length(c.xz), y=c.y+.055, body=.030*smoothstep(-.055,-.01,y)*smoothstep(.135,.0,y); float core=smoothstep(body+.012,body*.35,w)*smoothstep(-.06,-.02,y)*smoothstep(.13,.08,y), halo=exp(-(w*w*42.+(y-.03)*(y-.03)*20.)); float a=atan(vQ.x,vQ.z), n=.5+.5*sin(a*7.+vQ.y*31.+sin(vQ.y*47.+a*3.)*1.4), soot=smoothstep(.17,.02,vQ.y+.01*sin(a*5.)), bar=smoothstep(.0,.05,abs(sin(a*4.)))*smoothstep(.004,.009,abs(vQ.y-.055)); diffuseColor.rgb*=(vec3(.10,.075,.045)+halo*vec3(.42,.36,.28)*(.8+.35*n))*mix(.35,1.,soot)*mix(.10,1.,bar)+core*vec3(1.9,2.3,2.6); }`;
@@ -14,15 +14,15 @@ export function hull(B: Build, wood: M, inn: M) {
 }
 /** Flat-bottomed marsh boat, the boatman, and the lantern on its iron crook. Local +z is forward. */
 export class Boat {
-  group = new THREE.Group(); body = new THREE.Group(); pole: THREE.Object3D; man: Man; lantern = new THREE.Group(); light = new THREE.PointLight(0xffa04a, 60, 40, 2); glass: THREE.MeshBasicMaterial; stroke = 9; side = 1; blow = 0; duck = 0; hood: THREE.Mesh;
-  constructor(mat: THREE.Material, man: Sculpt, scans: { wood: Scans; cloth: Scans }) {
-    const wd = boatMaterial(scans.wood), sk = buildSkiff(wd), iron: M = { a: L.stone, kind: 8, tint: [.055, .058, .062] }; this.body.add(sk.boat);
+  group = new THREE.Group(); body = new THREE.Group(); man: Boatman; lantern = new THREE.Group(); light = new THREE.PointLight(0xffa04a, 60, 40, 2); glass: THREE.MeshBasicMaterial; stroke = 9; side = 1; blow = 0; duck = 0; hood: THREE.Mesh;
+  constructor(mat: THREE.Material, man: GLTF, wood: Scans) {
+    const wd = boatMaterial(wood), sk = buildSkiff(wd), iron: M = { a: L.stone, kind: 8, tint: [.055, .058, .062] }; this.body.add(sk.boat);
     // lantern: horn panes that glow through
     const LB = new Build(1e6); LB.lathe(0, 0, [[.16, -.24], [.17, -.2], [.05, -.19]], 8, iron, true); LB.lathe(0, 0, [[.18, .16], [.1, .25], [.04, .3], [.05, .34], [0, .36]], 8, iron, true); for (let k = 0; k < 4; k++) LB.box(Math.cos(k * 1.571 + .78) * .14, -.2, Math.sin(k * 1.571 + .78) * .14, .018, .36, .018, 0, iron, 1); for (const m of LB.meshes(mat, false)) this.lantern.add(m); this.glass = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 2.8, .9) }); this.glass.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ,vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvQ=position; vW=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ,vW;').replace('#include <color_fragment>', GLOW); }; const gl = new THREE.Mesh(new THREE.CylinderGeometry(.125, .125, .34, 24), this.glass); this.lantern.add(gl); this.hood = new THREE.Mesh(new THREE.CylinderGeometry(.13, .215, .46, 12, 1, true).translate(0, -.23, 0), new THREE.MeshStandardMaterial({ color: 0x241c15, roughness: 1, side: THREE.DoubleSide })); this.hood.position.y = .27; this.lantern.add(this.hood); this.lantern.position.set(0, 1.72, 3.02); this.light.castShadow = true; this.light.shadow.mapSize.set(512, 512); this.light.shadow.camera.near = .2; this.light.shadow.camera.far = 34; this.light.shadow.bias = -.004; this.light.shadow.normalBias = .04; this.lantern.add(this.light); this.body.add(this.lantern);
-    this.man = new Man(man, scans.cloth); this.man.mesh.position.set(0, -.034, -2.05); this.body.add(this.man.mesh);
-    this.pole = sk.pole; this.pole.matrixAutoUpdate = true; this.body.add(this.pole); this.group.add(this.body);
+    this.man = new Boatman(man); this.man.group.position.set(0, -.034, -2.05); this.body.add(this.man.group); this.group.add(this.body); // he brings his own pole
   }
-  push(side: number) { this.stroke = 0; this.side = side; this.vp -= .16; this.vr += side * .14; this.vh -= .05; }
+  /** v: how hard. Returns the seconds until the pole is in the water. */
+  push(side: number, v: number) { this.stroke = 0; this.side = side; this.vp -= .16; this.vr += side * .14; this.vh -= .05; return this.man.push(side, v); }
   /** A knock against the bank or a barrel. */
   knock(v: number) { this.vr += (Math.random() < .5 ? -1 : 1) * v * .10; this.vp += v * .07; }
   /** The boat rides on slow swells with the weight of a real hull: springs for rise, pitch and roll, each answering in its own time. */
@@ -32,9 +32,7 @@ export class Boat {
     let da = b.a - this.la; da = Math.atan2(Math.sin(da), Math.cos(da)); this.la = b.a; this.tw += (Math.max(-1, Math.min(1, da / Math.max(dt, .004) / 1.6)) - this.tw) * Math.min(1, dt * 5); this.stroke += dt; const k = Math.min(1, this.stroke / 1.05), s = this.side, fx = Math.sin(b.a), fz = Math.cos(b.a), w = (u: number, q: number) => this.swell(b.x + fx * u + fz * q, b.z + fz * u - fx * q, t), bow = w(2.4, 0), aft = w(-2.4, 0), pt = w(0, .6), sb = w(0, -.6), sp = b.speed, press = Math.sin(Math.min(1, k * 1.3) * Math.PI);
     const tH = (bow + aft + pt + sb) / 4 - press * .012, tP = -(bow - aft) / 4.8 * 1.5 - Math.min(.030, sp * .0042) + press * .012 + Math.sin(t * .71) * .004, tR = (pt - sb) / 1.2 * 1.1 - b.roll * .85 + press * s * .035 + Math.sin(t * .93) * .010; for (let n = Math.max(1, Math.ceil(dt * 120)), h = Math.min(dt, .1) / n, i = 0; i < n; i++) { this.vh += ((tH - this.heave) * 16 - this.vh * 2.6) * h; this.heave += this.vh * h; this.vp += ((tP - this.pitch) * 11 - this.vp * 2.0) * h; this.pitch += this.vp * h; this.vr += ((tR - this.roll) * 9.5 - this.vr * 1.35) * h; this.roll += this.vr * h; } this.calmY += (this.heave * .4 - this.calmY) * Math.min(1, dt * 3);
     this.group.position.set(b.x, y + this.heave, b.z); this.group.rotation.set(0, b.a, 0); this.body.rotation.set(this.pitch, 0, this.roll);
-    // plant the pole, lean on it, draw it out
-    const e = k * k * (3 - 2 * k), lean = Math.sin(Math.min(1, k * 1.25) * Math.PI); const top = new THREE.Vector3(s * (.42 - .1 * e), 1.75 - lean * .35, -1.75 - e * .35), bot = new THREE.Vector3(s * (.95 + .15 * lean), k < .85 ? -1.35 : -.6 - (1 - k) * 5, -1.2 - e * 2.3 + (k > .85 ? (k - .85) * 8 : 0)); const d = top.clone().sub(bot).normalize(); this.pole.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); this.pole.position.copy(bot).addScaledVector(d, 3.05);
-    const hi = Math.min(3.1, bot.distanceTo(top) - .05) - .12, mb = bot.clone().sub(this.man.mesh.position); this.man.duck += (this.duck - this.man.duck) * Math.min(1, dt * 9); this.man.pose(dt, t, Math.min(1, this.stroke / 1.25), s, mb, d, [hi, hi - .46 - .10 * lean], this.roll, this.pitch, this.tw, sp); const surge = Math.exp(-this.stroke * 2.4) * Math.min(1, this.stroke * 6);
+    this.man.update(dt, this.duck, this.roll, this.pitch); const surge = Math.exp(-this.stroke * 2.4) * Math.min(1, this.stroke * 6);
     const fl = 1 + .05 * Math.sin(t * 13) + .04 * Math.sin(t * 21.7), low = b.oil <= 0 ? .1 : b.oil < 20 ? .45 + b.oil / 20 * .4 + Math.sin(t * 17) * .06 : 1; const gut = 1 - Math.max(0, this.dread - .45) * 1.1 * Math.max(0, Math.sin(t * 1.9) * Math.sin(t * 7.3) * Math.sin(t * .37)) ** .6 * (1 - Math.min(1, b.flare)); const cv = b.cover ?? 0; this.blow = Math.max(0, this.blow - dt); this.hood.visible = cv > .02; this.hood.scale.y = Math.max(.01, cv); const p = (1 + b.flare * 1.9) * fl * low * gut * (1 - .955 * cv) * (this.blow > 0 ? Math.min(1, Math.max(0, .25 - this.blow) * 4) : 1); this.light.intensity = 62 * p; this.light.distance = 34 + b.flare * 14; this.glass.color.setRGB(4.2 * p, 1.7 * p, .42 * p); this.lantern.position.y = 1.72 + b.flare * .35; this.lantern.rotation.set(Math.sin(t * 1.7) * .05 - this.pitch * 1.6 + surge * .2, 0, Math.sin(t * 1.3) * .06 - this.roll * 1.5);
   }
 }

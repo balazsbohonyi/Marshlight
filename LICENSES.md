@@ -51,7 +51,9 @@ Streets, water and building outlines: © [OpenStreetMap](https://www.openstreetm
 | Surface textures (`public/tex/`) | [Poly Haven](https://polyhaven.com) | CC0 1.0 |
 | Boat planks, outside and inside (`public/boat/Wood062_*`, `Wood060_*`) | [Wood062](https://ambientcg.com/view?id=Wood062), [Wood060](https://ambientcg.com/view?id=Wood060), ambientCG | CC0 1.0 |
 | Ribs and posts of the boat (`public/boat/rough_wood_*`) | [Rough Wood](https://polyhaven.com/a/rough_wood), Poly Haven | CC0 1.0 |
-| The boatman's clothes (`public/boat/`, the other five) | [Caban](https://polyhaven.com/a/caban), [Curly Teddy Natural](https://polyhaven.com/a/curly_teddy_natural), [Brown Leather](https://polyhaven.com/a/brown_leather), [Rough Linen](https://polyhaven.com/a/rough_linen), [Knitted Fleece](https://polyhaven.com/a/knitted_fleece), Poly Haven | CC0 1.0 |
+| The boatman's body base, skin, eyes and eyebrows (inside `public/man/boatman_with_pole.glb`) | [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), made with the [MPFB](https://static.makehumancommunity.org/mpfb.html) add-on for Blender | CC0 1.0 |
+| The boatman's clothes (inside the same file) | [Brown Leather](https://polyhaven.com/a/brown_leather), [Curly Teddy Natural](https://polyhaven.com/a/curly_teddy_natural), [Knitted Fleece](https://polyhaven.com/a/knitted_fleece), [Scuba Suede](https://polyhaven.com/a/scuba_suede), Poly Haven | CC0 1.0 |
+| Clothes of the first boatman, no longer loaded (`public/boat/`, the other five) | [Caban](https://polyhaven.com/a/caban), [Curly Teddy Natural](https://polyhaven.com/a/curly_teddy_natural), [Brown Leather](https://polyhaven.com/a/brown_leather), [Rough Linen](https://polyhaven.com/a/rough_linen), [Knitted Fleece](https://polyhaven.com/a/knitted_fleece), Poly Haven | CC0 1.0 |
 | Night sky (`public/sky/night.webp`) | [Rogland Clear Night](https://polyhaven.com/a/rogland_clear_night) by Greg Zaal, Poly Haven | CC0 1.0 |
 | Dawn sky (`public/sky/dawn.webp`) | [Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) by Dimitrios Savva (photography), Greg Zaal (processing) and Jarod Guest (sky edits), Poly Haven | CC0 1.0 |
 | Leaf photos (`public/tree/`) | [ambientCG](https://ambientcg.com) | CC0 1.0 |
@@ -65,6 +67,8 @@ Streets, water and building outlines: © [OpenStreetMap](https://www.openstreetm
 | [EZ-Tree](https://github.com/dgreenheck/ez-tree) | growing the trees (build time only) | MIT |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | thinning the trees (build time only) | MIT |
 | [Vite](https://github.com/vitejs/vite), [TypeScript](https://github.com/microsoft/TypeScript) | building | MIT, Apache 2.0 |
+
+The boatman was modelled, rigged and animated for this game in Blender. The textures of his pole, hair and fur were made by script.
 
 The two skies are HDR photographs, cropped and re-encoded for the game by `tools/skies.mjs`.
 
