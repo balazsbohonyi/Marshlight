@@ -34,7 +34,7 @@ Cost, old and new measured on the same evening at six spots, two runs each: 20.2
 
 | Report | Cause | What changed |
 |---|---|---|
-| No oil near a landmark | The rule measured 20 m to one junction, not to the building, and also wanted the castle linked | Measured to the walls. Castle and tower always give oil, the synagogue once linked. The oil gauge says so, the map shows drops |
+| No oil near a landmark | The rule measured 20 m to one junction, not to the building, and also wanted the castle linked | Measured to the walls. Castle and tower always give oil, every other landmark while it is linked (at first only the synagogue did). The oil gauge says so, the map shows drops |
 | Black areas when a ghost flies through the camera | One pixel of the ghost came out as "not a number", and the glow spread it over a third of the screen | The sum can no longer break, and the glow throws broken values away |
 | Thin plants sparkle | Blades thinner than a pixel jumped between pixels, and their fog and blur did too | Blades never get thinner than a pixel, they turn transparent instead. Far reeds are drawn after the fog. Leaves tremble less with distance |
 | Cattail heads floating as dark blocks (seen in Chrome while checking the row above) | Plants drawn after the fog took an even share of it, but the lantern's glow is all in the first metres | The fog pass also stores the fog of the first 12 m, and the plants read that |

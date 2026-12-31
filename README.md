@@ -20,7 +20,7 @@ Open the address it prints, in Chrome or Edge. `npm run build` makes a static co
 - **E** lights a lamp. Lamps stay lit only while a chain of lit streets reaches the water tower.
 - **Shift** raises the lantern. Hold it near the fog to drive it off.
 - **C** covers the lantern, so ghost boats lose you. Their light turns red when they have seen you. If one catches you it steals oil. Let one pass close by while you are covered and you earn oil instead.
-- Oil comes back by itself within 20 m of the walls of the castle and the water tower, and of the synagogue once it is linked. The drops on the map mark them.
+- Oil comes back by itself within 20 m of the walls of the castle and the water tower, and of every other landmark while it is linked. The drops on the map mark them.
 - Green flying ghosts lead to oil or lost things, orange ones to a ghost boat. Late in the night some green ones lie.
 - Fish lost things out of the dark canals. At the end of the night they buy a better lantern, pole or hull, kept in this browser.
 - **Q** snuffs a lamp, which baits the fog. **B** rings the bells of a lit church.

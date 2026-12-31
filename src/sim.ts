@@ -11,7 +11,9 @@ export const T = {
   finds: 9, nerveR: 14,
 };
 export const NIGHT = { ...T }, CALM = { ...T, telegraph: 28, gapStart: 85, gapEnd: 55, lightCost: 6, firstSurge: 35, secondAt: 1e9, towerFrom: 600, keep: 1, drainHold: 25, drain: 26, drainLoop: 46, drainRoot: 60, surgeDark: 3.9, surgeLit: 2.5, grace: 50, contactDrain: 2.5, ghosts: 4, ghostFrom: 70, ghostDrift: 1.7, ghostChase: 3.9, ghostTake: 10, seeLit: 30, seeFlare: 44, seeCover: 6, seeTime: 3.2 };
-export const REFILL = ['castle', 'tower', 'synagogue'];
+/** Every landmark gives oil. The castle and the tower always do, the others while they are linked. */
+export const REFILL = ['castle', 'tower', 'synagogue', 'churches', 'cathedral', 'monument', 'florian', 'tree'];
+const WALLS: Record<string, string[]> = { churches: ['church1', 'church2'], cathedral: ['cathedral', 'belltower'] };
 /** A boat with no boatman. It looks for the light of your lantern; it cannot see a covered one. */
 export type Ghost = { x: number; z: number; a: number; st: 'off' | 'drift' | 'seek' | 'fade'; path: number[][]; seg: number; from: number; to: number; see: number; lost: number; t: number; k: number; v: number; near: number; paid: number };
 /** Things the player has bought at the boatyard. Level 0 is the boat as it always was. */
@@ -65,10 +67,12 @@ export class Sim {
   done(k: string) { const n: any = this.nodes[this.w.lm[k]]; return n.linked || !!T.keep && !!n.claimed; }
   has(k: string) { const i = this.w.lm[k]; return i != null && this.nodes[i].linked; }
   filling = '';
-  /** Where oil can be had: anywhere within reach of the walls. The castle and the tower always give it, the synagogue once it is linked. */
+  /** Does this landmark give oil right now? */
+  gives(k: string) { return k === 'castle' || k === 'tower' || this.has(k); }
+  /** Where oil can be had: anywhere within reach of the walls. A place that gives it wins over one that is not linked yet. */
   refillAt(x: number, z: number): { k: string; ok: boolean } | null {
-    for (const k of REFILL) { const n = this.nodes[this.w.lm[k]], g: number[][] = this.w.sites[k]; let d = Math.hypot(n.x - x, n.z - z); if (d > 140) continue; for (let i = 0; i < g.length; i++) { const a = g[i], c = g[(i + 1) % g.length], X = c[0] - a[0], Z = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * X + (z - a[1]) * Z) / (X * X + Z * Z || 1))); d = Math.min(d, Math.hypot(x - a[0] - X * t, z - a[1] - Z * t)); } if (d < T.refillR) return { k, ok: k !== 'synagogue' || n.linked }; }
-    return null;
+    let no: { k: string; ok: boolean } | null = null; for (const k of REFILL) { const n = this.nodes[this.w.lm[k]]; let d = Math.hypot(n.x - x, n.z - z); if (d > 140) continue; for (const s of WALLS[k] ?? [k]) { const g: number[][] = this.w.sites[s]; for (let i = 0; i < g.length; i++) { const a = g[i], c = g[(i + 1) % g.length], X = c[0] - a[0], Z = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * X + (z - a[1]) * Z) / (X * X + Z * Z || 1))); d = Math.min(d, Math.hypot(x - a[0] - X * t, z - a[1] - Z * t)); } } if (d < T.refillR) { if (this.gives(k)) return { k, ok: true }; no ??= { k, ok: false }; } }
+    return no;
   }
   lightCost() { return this.has('florian') ? T.lightCost / 2 : T.lightCost; }
   roots() { const r = [this.w.lm.tower]; const s = this.nodes[this.w.lm.synagogue]; if (s.lm && (s as any).eternal) r.push(this.w.lm.synagogue); return r; }

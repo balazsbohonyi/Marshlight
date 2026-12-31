@@ -20,7 +20,7 @@ A playable night in the flooded centre of Carei, on its real street network, tha
 - **Win:** link the synagogue, the twin churches and the cathedral, get back to the water tower, then keep it lit through a 75 s last stand. On the first night a landmark stays won once linked. On a hard night all three must be linked at once.
 - **Lose:** the tower goes dark, or you sit in the fog for 5 s with no oil.
 - **Boat:** Space pushes the pole; a push 0.9 to 1.3 s after the last one is stronger. W poles for you, without the bonus. A/D steer.
-- **Oil (100):** never spent on moving. Lighting 8 (first night 6), raised lantern 3/s, fog contact 4/s (2.5). Snuffing a lamp returns 6 and baits the fog. Refill within 20 m of the walls of the castle, the tower and the linked synagogue. Barrels hold 15.
+- **Oil (100):** never spent on moving. Lighting 8 (first night 6), raised lantern 3/s, fog contact 4/s (2.5). Snuffing a lamp returns 6 and baits the fog. Refill within 20 m of the walls of the castle, the tower and every linked landmark. Barrels hold 15.
 - **Fog:** picks a target, sounds a horn 20 s ahead (28), travels along streets, drains a lamp in 15 s (26), longer on a loop. A raised lantern drives it off. In the last stand one bank always goes for the tower and drains it in 20 s (25).
 - **Landmark powers:** bells at the churches and the cathedral clear 160 m; the synagogue is a second root that never goes out; the Soldier Monument halves draining; Saint Florian halves the cost of lighting; the 1810 plane tree protects the park lamps.
 - All numbers live in `T` and `CALM` in src/sim.ts and can be changed live with G.
@@ -42,7 +42,7 @@ Each names the probe that would prove it wrong.
 - [x] C15: water mirrors the scene, caustics show on walls near the water and on the bed, and the ground has relief (viewed stills). Evidence: stills viewed.
 - [x] C16: trees, reeds, grass and stones are drawn as instanced batches (draw calls counted). Evidence: 155 to 330 draw calls with 1001 trees and 114000 grass and bank plants.
 - [x] C17: a player who defends wins clearly more often than one who does not (bot runs). Evidence: 32 nights each: defending bot won 28, passive bot won 11 (first night, with ghost boats).
-- [x] C18: every spot of water within 20 m of a refill building refills (sampled over the canal grid). Evidence: castle 17 to 100%, tower 52 to 100%, synagogue 47 to 100% of the water near the walls.
+- [x] C18: every spot of water within 20 m of a refill building refills (sampled over the canal grid). Evidence: castle 17 to 100%, tower 52 to 100%, synagogue 47 to 100% of the water near the walls. The other five landmarks (added later): 100% while linked, 0% while not.
 - [x] C19: no frame holds a broken number, also with ghosts flying through the camera in rain (every pixel of whole frames read back). Evidence: none in the last runs over the town, dry and in rain; seven frames that broke before were replayed clean.
 - [x] C20: plants near walls do not sparkle (second difference between frames, camera still, five spots). Evidence: 5.1, 1.0, 1.6, 10.4, 3.5 before; 1.1, 0.4, 0.2, 5.9, 0.3 after.
 - [x] C21: showers come by chance, show on the water and end by dawn, and the rules do not know them (twelve simulated nights, stills, bots). Evidence: 2 to 5 showers in ten minutes, rain 11 to 28% of the time; rings seen in stills.
