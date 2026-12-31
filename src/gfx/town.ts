@@ -15,18 +15,20 @@ const vn = (x: number, z: number) => { const h = (i: number, j: number) => { let
 /** Ground height from the canal distance: street bed, sloping bank, then uneven ground just above the water. */
 export const ground = (d: number, x = 0, z = 0) => { const n = vn(x * .16, z * .16) * .6 + vn(x * .5, z * .5) * .28 + vn(x * 1.7, z * 1.7) * .12; const bed = -1.75 + (n - .5) * .22, top = .16 + n * .55 + Math.min(.35, Math.max(0, -d - 2) * .04) * n * 2; const t = Math.max(0, Math.min(1, (2.4 - d + (n - .5) * 1.3) / 3.4)), s = t * t * (3 - 2 * t); return bed + (top - bed) * s; };
 export class Town {
-  group = new THREE.Group(); noReflect: THREE.Object3D[] = []; posts!: Lamps; on!: Float32Array; lights: Glow[] = []; glow: THREE.Object3D[] = []; edgeTex!: THREE.DataTexture; barrels: THREE.Mesh[] = []; mat = townMaterial(); fineMat = townMaterial({ far: [58, 82] }); fine: THREE.Mesh[] = []; counts: Record<string, number> = {}; herds: Herd[] = [];
+  group = new THREE.Group(); noReflect: THREE.Object3D[] = []; posts!: Lamps; on!: Float32Array; lights: Glow[] = []; glow: THREE.Object3D[] = []; edgeTex!: THREE.DataTexture; barrels: THREE.Mesh[] = []; finds: THREE.Mesh[] = []; mat = townMaterial(); fineMat = townMaterial({ far: [58, 82] }); fine: THREE.Mesh[] = []; counts: Record<string, number> = {}; herds: Herd[] = [];
+  crowns: Flora['crowns'] = [];
+  thin!: THREE.Scene;
   constructor(public sim: Sim, flora: FloraData, sculpts: Record<string, Sculpt>) {
     const w = sim.w, R = rng(7), B = new Build(), g = this.group;
     this.terrain();
     // --- ordinary houses
     const tints: [number, number, number][] = [[1.1, 1, .82], [1.18, .98, .66], [1, .84, .68], [.86, .95, .84], [.98, .98, .95], [1.12, .88, .74], [.84, .9, .98], [1.2, 1.1, .86]];
-    for (const b of w.buildings) house(B, b, tints[b.s % tints.length], (x, z) => sim.water(x, z));
-    const vines: Creeper[] = [], wet = (x: number, z: number) => sim.water(x, z); for (const b of w.buildings) creep(vines, b.g, b.s, (b.s % 7) / 7 * .75 + .12, .13, wet, ground); creep(vines, w.sites.castle, 3, .8, .24, wet, ground, 1.35); creep(vines, w.sites.synagogue, 8, .42, .16, wet, ground, 1.1); for (const k of ['church1', 'church2', 'cathedral']) creep(vines, w.sites[k], 12, .5, .1, wet, ground, 1.15);
+    for (const b of w.buildings) if (b.k !== 'stable') house(B, b, tints[b.s % tints.length], (x, z) => sim.water(x, z));
+    const vines: Creeper[] = [], wet = (x: number, z: number) => sim.water(x, z); for (const b of w.buildings) if (b.k !== 'stable') creep(vines, b.g, b.s, (b.s % 7) / 7 * .75 + .12, .13, wet, ground); creep(vines, w.sites.castle, 3, .8, .24, wet, ground, 1.35); creep(vines, w.sites.synagogue, 8, .42, .16, wet, ground, 1.1); creep(vines, w.sites.cathedral, 9, .3, .1, wet, ground, 1.1);
     const lm = landmarks(B, w); this.lights = lm.lights;
-    for (const q of lm.spots) { const m = new THREE.Mesh(q.name === 'florian' ? statue(sculpts.florian, L.stone, 8, [.115, .078, .050], 1.7, q.s) : statue(sculpts.soldier, L.stone, 7, [1.42, 1.32, 1.12], .35, q.s), this.mat); m.position.set(q.x, q.y, q.z); m.rotation.y = q.r; m.castShadow = m.receiveShadow = true; g.add(m); }
+    for (const q of lm.spots) { const m = new THREE.Mesh(statue(sculpts.florian, L.stone, 8, [.115, .078, .050], 1.7, q.s), this.mat); m.position.set(q.x, q.y, q.z); m.rotation.y = q.r; m.castShadow = m.receiveShadow = true; g.add(m); }
     for (const m of B.meshes(this.mat)) g.add(m); for (const m of B.meshes(this.fineMat, false, B.fch)) { m.layers.set(1); this.fine.push(m); g.add(m); }
-    this.lamps(); this.floaters(); const f = new Flora(g, sim, this.mat, flora, ground, vn); f.creepers(vines); this.herds.push(...f.herds); Object.assign(this.counts, f.counts); this.litter();
+    this.lamps(); this.floaters(); const f = new Flora(g, sim, this.mat, flora, ground, vn); f.creepers(vines); this.crowns = f.crowns; this.thin = f.thin; this.herds.push(...f.herds); Object.assign(this.counts, f.counts); this.litter();
   }
   terrain() {
     const s = this.sim, w = s.w, st = 1.4, C = 88, half = 416, g = this.group, soil = groundMaterial(); const n = Math.ceil(half * 2 / st / C);
@@ -53,6 +55,7 @@ export class Town {
     const st: any[] = []; for (let k = 0; k < 60000 && st.length < 2200; k++) { const x = w.cx + (R() - .5) * 760, z = w.cz + (R() - .5) * 760, d = s.water(x, z); if (d > .7 || d < -1.8 || R() > .5) continue; st.push({ x, y: ground(d, x, z) - .06, z, r: R() * 6.3, s: .08 + R() ** 3 * .6 }); }
     this.herds.push(new Herd(this.group, st, [[B.meshes(this.mat)[0].geometry, this.mat]], [], 1e3, 90, false)); this.counts.stones = st.length;
     const bb = new Build(1e6), wd: M = { a: L.wood, tint: [.8, .6, .42] }, iron: M = { a: L.slate, tint: [.25, .25, .27] }; bb.lathe(0, 0, [[0, -.45], [.3, -.45], [.38, -.2], [.41, 0], [.38, .2], [.3, .45], [0, .45]], 14, wd); for (const y of [-.28, .28]) bb.lathe(0, 0, [[.37, y - .04], [.395, y], [.37, y + .04]], 14, iron); const geo = bb.meshes(this.mat)[0].geometry; for (const b of s.barrels) { const m = new THREE.Mesh(geo, this.mat); m.position.set(b.x, 0, b.z); m.rotation.set(1.3, b.x, 0); m.castShadow = true; this.barrels.push(m); this.group.add(m); }
+    const shapes = lost().map(q => q.meshes(this.mat)[0].geometry); for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(shapes[i % shapes.length], this.mat); m.castShadow = true; m.visible = false; m.userData.sh = shapes; this.finds.push(m); this.group.add(m); }
   }
   last = [1e9, 0, 0, 0];
   /** Refill the plant batches when the view has moved enough. */
@@ -62,6 +65,17 @@ export class Town {
     const s = this.sim, a = this.on; s.nodes.forEach((n, i) => { let on = n.lit ? 1 : n.igniting > 0 ? .3 + Math.sin(time * 60) * .2 : 0; if (n.lit && !n.linked) on *= .45 + .55 * Math.abs(Math.sin(time * (9 + 10 * (1 - n.grace / 32)) + i)) * Math.min(1, n.grace / 8 + .3); if (n.lit) on *= .25 + .75 * n.hp; a[i * 2] = on; a[i * 2 + 1] = n.loop ? 1 : 0; }); this.posts.set(a);
     const e = this.edgeTex.image.data as unknown as Float32Array; s.edges.forEach((x, i) => { e[i * 4] = x.lit ? 1 : 0; e[i * 4 + 1] = x.pulse; e[i * 4 + 2] = x.from; }); this.edgeTex.needsUpdate = true;
     s.barrels.forEach((b, i) => { const m = this.barrels[i]; m.visible = !b.got; m.position.y = U.uWater.value + .02 + Math.sin(time * 1.3 + i) * .05; m.rotation.z = Math.sin(time * .7 + i) * .2; });
+    this.finds.forEach((m, i) => { const f = s.finds[i]; m.visible = !!f && !f.got; if (!f) return; const g = m.userData.sh[f.k % m.userData.sh.length]; if (m.geometry !== g) m.geometry = g; m.position.set(f.x, U.uWater.value + .03 + Math.sin(time * 1.1 + i * 1.7) * .045, f.z); m.rotation.set(Math.sin(time * .8 + i) * .12, f.x + Math.sin(time * .17 + i) * .4, Math.sin(time * .63 + i * 2) * .14); });
   }
+}
+/** Things that floated out of drowned houses: a sea chest, a violin case, a framed icon, a cradle, a case clock, a church candlestick on a board. */
+function lost() {
+  const wd: M = { a: L.wood, tint: [.62, .40, .26] }, dk: M = { a: L.wood, tint: [.26, .20, .17] }, br: M = { a: L.stone, b: 0, kind: 4, tint: [.62, .42, .16] }, wh: M = { a: L.plaster, tint: [1.05, .98, .84] }, gl: M = { a: L.yellow, kind: 5, tint: [.55, .34, .10] }, O: Build[] = [], mk = (f: (b: Build) => void) => { const b = new Build(1e6); f(b); O.push(b); };
+  mk(b => { b.box(0, -.16, 0, .92, .40, .54, 0, wd); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI, c = (i + 1) / 6 * Math.PI, p = (q: number, x: number) => [x, .24 + Math.sin(q) * .17, Math.cos(q) * .27]; b.quad(p(a, -.46), p(c, -.46), p(c, .46), p(a, .46), wd, [[0, 0], [0, .1], [.9, .1], [.9, 0]]); for (const x of [-.34, .34]) b.quad([x - .04, p(a, 0)[1] + .008, p(a, 0)[2] * 1.02], [x - .04, p(c, 0)[1] + .008, p(c, 0)[2] * 1.02], [x + .04, p(c, 0)[1] + .008, p(c, 0)[2] * 1.02], [x + .04, p(a, 0)[1] + .008, p(a, 0)[2] * 1.02], br, [[0, 0], [0, .1], [.1, .1], [.1, 0]]); } for (const x of [-.46, .46]) { const g: number[][] = [[x, .24, .27], [x, .24, -.27], [x, .40, 0]]; b.quad(g[x > 0 ? 0 : 1], g[x > 0 ? 1 : 0], g[2], g[2], wd, [[0, 0], [.5, 0], [.25, .2], [.25, .2]]); } b.box(0, .14, .275, .14, .16, .03, 0, br); b.box(0, .19, .292, .035, .05, .012, 0, gl); });
+  mk(b => { const g = [[-.52, .10], [-.40, .19], [-.18, .20], [-.04, .13], [.12, .15], [.28, .11], [.60, .07], [.60, -.07], [.28, -.11], [.12, -.15], [-.04, -.13], [-.18, -.20], [-.40, -.19], [-.52, -.10]] as V2[]; b.prism(g, -.05, .10, dk, dk); b.box(-.1, .10, 0, .05, .02, .30, 0, br); b.box(.35, .10, 0, .05, .02, .16, 0, br); b.tube([[-.05, .11, .02], [.02, .17, .02], [.12, .17, .02], [.18, .11, .02]], .014, br, 5); b.box(.05, .10, .13, .05, .035, .02, 0, gl); });
+  mk(b => { b.box(0, -.03, 0, .66, .06, .82, .1, dk); b.box(0, .03, 0, .56, .012, .70, .1, br); b.box(0, .042, 0, .42, .008, .56, .1, { a: L.wood, tint: [.42, .16, .10] }); b.lathe(0, -.10, [[.125, .05], [.125, .058], [0, .058]], 14, { ...br, kind: 5, tint: [.42, .27, .07] }); b.lathe(0, -.10, [[.07, .058], [.07, .064], [0, .064]], 12, { a: L.wood, tint: [.9, .6, .4] }); });
+  mk(b => { b.box(0, -.12, 0, .46, .22, .84, 0, wd); for (const s of [-1, 1]) { b.box(s * .23, .10, 0, .04, .12, .84, 0, wd); b.box(0, .10, s * .42, .46, s < 0 ? .36 : .16, .04, 0, wd); } b.box(0, .06, .05, .38, .09, .66, 0, wh); b.box(0, .13, -.28, .28, .08, .16, 0, wh); b.box(0, .36, -.445, .05, .05, .01, 0, gl); });
+  mk(b => { b.box(0, -.10, 0, .34, .22, .98, 0, dk); b.box(0, -.12, -.44, .44, .28, .20, 0, dk); b.lathe(0, -.30, [[.13, .12], [.13, .135], [0, .135]], 18, wh); b.lathe(0, -.30, [[.145, .118], [.15, .14], [.13, .142]], 18, br); b.box(0, .136, -.27, .012, .004, .09, 0, dk); b.box(.03, .136, -.30, .07, .004, .012, 0, dk); b.box(0, .12, .16, .18, .01, .36, 0, { a: L.wood, kind: 0, tint: [.12, .10, .09] }); b.box(0, .13, .22, .05, .012, .05, 0, gl); });
+  mk(b => { b.box(0, -.06, 0, .42, .09, .74, .25, wd); b.tube([[-.05, .10, -.28], [0, .11, .02], [.03, .12, .26]], .022, br, 7); b.lathe(-.06, -.30, [[.10, .03], [.11, .05], [.03, .09]], 10, br); b.tube([[-.15, .11, .16], [.03, .13, .22], [.20, .11, .20]], .014, br, 6); for (const [x, z] of [[-.15, .16], [.03, .27], [.20, .20]]) { b.lathe(x, z, [[.02, .10], [.045, .13], [.045, .15]], 8, br); b.lathe(x, z, [[.018, .15], [.016, .22], [0, .23]], 7, x > .1 ? gl : wh); } }); return O;
 }
 void NL;

@@ -1,0 +1,47 @@
+// Showers. One round shower at a time drifts over the town, and everything reads it from the same place: the falling streaks, the rings on the water,
+// the wet walls, the clouds and the sound. It is only weather: the rules of the game never see it.
+import * as THREE from 'three';
+import { U, NL, RAIN } from './mat';
+import type { Pipeline } from './pipeline';
+import type { Sim } from '../sim';
+const BOX = [[9, 1500, .16], [22, 4200, .27], [52, 6500, .44]], HITS = 1100, RIM = 110;
+const sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const LIT = `vec3 lit(vec3 p,vec3 V){ vec3 c=uAmb*.55+uMoonCol*(.16+1.5*pow(max(dot(-V,uMoonDir),0.),10.)); for(int i=0;i<${NL};i++){ vec3 d=uL[i].xyz-p; float r2=dot(d,d), R=uL[i].w; if(r2>R*R) continue; c+=uLC[i]*pow(1.-r2/(R*R),2.)/(r2+1.5)*(.22+1.5*pow(max(dot(-V,d*inversesqrt(r2+.01)),0.),6.)); } return c; }`;
+const HEAD = `uniform float uTime,uWater,uPix; uniform vec3 uAmb,uMoonCol,uMoonDir; uniform vec4 uL[${NL}]; uniform vec3 uLC[${NL}]; varying vec3 vC; varying float vD,vA; varying vec2 vQ; ${RAIN} ${LIT}`;
+const FS = (shape: string) => `varying vec3 vC; varying float vD,vA; varying vec2 vQ; uniform sampler2D tD,tF; uniform vec2 uNF,uPx; float lin(float d){ float z=d*2.-1.; return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x)); }
+void main(){ vec2 uv=gl_FragCoord.xy*uPx; float Z=lin(texture2D(tD,uv).r), k=vA*clamp((Z-vD)/.12,0.,1.); ${shape} if(k<.002) discard; float a=pow(clamp(texture2D(tF,uv).a,1e-4,1.),clamp(vD/min(Z,190.),0.,1.)); gl_FragColor=vec4(vC*k*a,k*a*.35); }`;
+export class Rain {
+  scene = new THREE.Scene(); cell = U.uRain.value as THREE.Vector4; next = 45; t = 0; dur = 0; peak = 0; on = false; hold = 0; at = 0; over = 0; clock = 0; wind = new THREE.Vector2(1.4, .6); fall = new THREE.Vector3(); vel = new THREE.Vector3(0, -8.4, 0); u: any; streaks: THREE.Mesh; hits: THREE.Mesh;
+  constructor() {
+    let s = 91; const R = () => (s = s * 16807 % 2147483647) / 2147483647, q = new THREE.PlaneGeometry(1, 1), geo = (rows: number[][]) => { const g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.getAttribute('position')); g.setAttribute('aR', new THREE.InstancedBufferAttribute(new Float32Array(rows.flatMap(() => [R(), R(), R(), R()])), 4)); g.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(rows.flat()), 2)); g.instanceCount = rows.length; return g; };
+    this.u = { uTime: U.uTime, uWater: U.uWater, uPix: U.uPix, uAmb: U.uAmb, uMoonCol: U.uMoonCol, uMoonDir: U.uMoonDir, uL: U.uL, uLC: U.uLC, uRain: U.uRain, uSdf: U.uSdf, uSGrid: U.uSGrid, uHullInv: U.uHullInv, uFall: { value: this.fall }, uVel: { value: this.vel }, uDir: { value: new THREE.Vector3() }, uHull: { value: new THREE.Matrix4() }, uAt: { value: new THREE.Vector2() }, tH: { value: null }, uHG: { value: new THREE.Vector3() }, tD: { value: null }, tF: { value: null }, uNF: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() } };
+    const mk = (g: THREE.BufferGeometry, vs: string, fs: string) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: vs, fragmentShader: fs, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); m.frustumCulled = false; this.scene.add(m); return m; };
+    // three nested boxes of drops go round with the camera. A drop is a short streak, never thinner than a pixel: a thinner one gives up light instead
+    this.streaks = mk(geo(BOX.flatMap(([b, n, l]) => Array.from({ length: n }, () => [b, l]))), `attribute vec4 aR; attribute vec2 aB; uniform vec3 uFall,uVel,uDir,uHG; uniform sampler2D tH; ${HEAD}
+void main(){ gl_Position=vec4(2.,2.,2.,1.); vC=vec3(0.); vA=vD=0.; vQ=position.xy*2.; vec3 b=vec3(aB.x,aB.x*.62,aB.x), c=cameraPosition+uDir*aB.x*.40; float sp=.86+.28*aR.w; vec3 r=mod(aR.xyz*b+uFall*sp-c,b)-b*.5, p=c+r; float am=rainAt(p.xz); if(fract(aR.w*37.13)>am||p.y<uWater) return; float h=textureLod(tH,(p.xz-uHG.xy)/uHG.z,0.).r; if(h>2.2&&p.y<h-.3) return;
+ vec3 T=normalize(uVel), e=p-cameraPosition; float d=length(e); vec3 V=-e/d, S=normalize(cross(T,V)+1e-5); float w0=.0021, px=uPix*d, w=max(w0,px*.62); vec3 f=abs(r)/b; float edge=smoothstep(.5,.40,max(f.x,max(f.y,f.z)))*smoothstep(.7,1.7,d); float ln=aB.y*(.55+.9*fract(aR.x*17.7)); vec4 q=viewMatrix*vec4(p+S*position.x*w*2.+T*position.y*ln,1.); vD=-q.z; vA=edge*min(1.,w0/w*1.5)*(.30+.55*fract(aR.y*29.3))*.80; vC=lit(p,V); gl_Position=projectionMatrix*q; }`, FS('k*=(1.-vQ.x*vQ.x)*(1.-vQ.y*vQ.y);'));
+    // where drops land near the boat: a thin jet and a few beads thrown out, on the water and along the edge of the hull
+    this.hits = mk(geo(Array.from({ length: HITS + RIM }, (_, i) => [i < HITS ? 0 : 1, 0])), `attribute vec4 aR; attribute vec2 aB; uniform vec3 uSGrid; uniform sampler2D uSdf; uniform mat4 uHull,uHullInv; uniform vec2 uAt; ${HEAD} varying float vT;
+float h1(float n){ return fract(sin(n*12.9898)*43758.5453); }
+void main(){ gl_Position=vec4(2.,2.,2.,1.); vC=vec3(0.); vA=vD=vT=0.; vQ=position.xy*2.; float T=.24+.10*aR.z, c=uTime/T+aR.w*9., n=floor(c); vT=fract(c); vec2 k=vec2(h1(n*.731+aR.x*91.),h1(n*.517+aR.y*77.+3.)); vec3 p; float s;
+ if(aB.x<.5){ const float B=26.; p=vec3(uAt.x,uWater,uAt.y); p.xz+=mod(k*B-uAt,B)-B*.5; if(texture2D(uSdf,(p.xz-uSGrid.xy)/uSGrid.z).r*25.5-12.<-.6) return; vec3 q=(uHullInv*vec4(p,1.)).xyz; if(abs(q.x)<.72&&abs(q.z)<3.4) return; s=.05+.09*aR.z*aR.z; }
+ else { float z=(k.x*2.-1.)*3.1, l=pow(abs(z)/3.3,3.2)*.42, x=.66*pow(max(0.,1.-pow(abs(z)/3.3,2.6)),.62)+.015; p=(uHull*vec4((k.y<.5?-1.:1.)*(x+.01),.31+l*1.15,z,1.)).xyz; s=.03+.03*aR.z; }
+ if(fract(aR.z*53.7+n*.618)>rainAt(p.xz)) return; vec3 e=cameraPosition-p; float d=length(e); vec3 S=normalize(cross(vec3(0.,1.,0.),e)+1e-5); s=max(s,uPix*d*1.6); vec4 q=viewMatrix*vec4(p+S*vQ.x*s+vec3(0.,(vQ.y+1.)*s,0.),1.); vD=-q.z-.05; vA=smoothstep(17.,7.,d)*(1.-vT)*.9; vC=lit(p,e/d); gl_Position=projectionMatrix*q; }`, 'varying float vT; ' + FS('{ float x=vQ.x, y=vQ.y*.5+.5, up=vT*(1.-vT)*4.; float w=.05+.10*(1.-y)*(1.-y); float jet=exp(-x*x/(w*w))*smoothstep(up*.80,up*.30,y)*smoothstep(1.,.45,vT); vec2 b=vec2(-.10-.42*vT,up*.58+.03), c=vec2(.07+.55*vT,up*.40+.03), e=vec2(.03*sin(vA*90.),up*.88); float bd=exp(-dot(vec2(x,y*1.)-b,vec2(x,y)-b)*320.)+exp(-dot(vec2(x,y)-c,vec2(x,y)-c)*420.)+exp(-dot(vec2(x,y)-e,vec2(x,y)-e)*380.); k*=min(1.,jet*.55+bd*.9); }'));
+  }
+  reset() { this.on = false; this.t = this.at = this.over = this.clock = this.hold = 0; this.cell.set(0, 0, 1, 0); U.uDamp.value = U.uOver.value = 0; this.next = 30 + Math.random() * 55; }
+  /** A new shower somewhere near the boat, never the same size, strength or length. */
+  start(sim: Sim, peak = .5 + Math.random() * .5) { const b = sim.boat, a = Math.random() * 6.283, r = 105 + Math.random() * 90, w = Math.random() * 6.283, v = .5 + Math.random() * 1.7, d = r * Math.random() * .6; this.on = true; this.t = 0; this.dur = 45 + Math.random() * 65; this.peak = peak; this.wind.set(Math.cos(w) * v, Math.sin(w) * v); this.cell.set(b.x + Math.cos(a) * d, b.z + Math.sin(a) * d, r, 0); }
+  /** How hard it rains here, 0 to 1. The same sum as rainAt() in the shaders. */
+  here(x: number, z: number) { const c = this.cell; return c.w * (1 - sm(.55, 1, Math.hypot(x - c.x, z - c.y) / c.z)); }
+  update(sim: Sim, dt: number, live: boolean, dawn: number) {
+    const b = sim.boat, c = this.cell; if (live) { this.clock += dt; if (!this.on && this.clock > this.next && dawn <= 0 && sim.phase !== 'won') this.start(sim); }
+    if (this.hold) { if (!this.on) this.start(sim, this.hold); this.t = 30; this.dur = 99; this.peak = this.hold; c.x = b.x; c.y = b.z; c.z = 130; } // tests keep it raining
+    if (this.on) { this.t += dt; if ((dawn > 0 || sim.phase === 'won') && this.t < this.dur - 6) this.dur = this.t + 6; c.x += this.wind.x * .8 * dt; c.y += this.wind.y * .8 * dt; const gust = .86 + .14 * Math.sin(this.t * .37) * Math.sin(this.t * .83 + 1); c.w = this.peak * sm(7, 19, this.t) * (1 - sm(this.dur - 12, this.dur, this.t)) * gust; if (this.t > this.dur) { this.on = false; c.w = 0; this.next = this.clock + 35 + Math.random() * 80; } }
+    this.at = this.here(b.x, b.z); const near = this.on ? sm(0, 9, this.t) * (1 - sm(this.dur - 14, this.dur, this.t)) * this.peak * (1 - sm(.8, 1.5, Math.hypot(b.x - c.x, b.z - c.y) / c.z)) : 0; this.over += (near - this.over) * (1 - Math.exp(-dt / 4)); U.uOver.value = this.over;
+    U.uDamp.value = Math.max(0, Math.min(1, U.uDamp.value + (this.at > .04 ? this.at * dt / 11 : -dt / 75))); if (this.hold) { this.over = U.uOver.value = this.hold; U.uDamp.value = 1; }
+    this.vel.set(this.wind.x * 1.1, -8.4, this.wind.y * 1.1); if (c.w <= 0) this.fall.set(0, 0, 0); else this.fall.addScaledVector(this.vel, dt);
+  }
+  draw(r: THREE.WebGLRenderer, cam: THREE.PerspectiveCamera, p: Pipeline, hull: THREE.Matrix4, x: number, z: number) {
+    if (this.cell.w < .004) return; const u = this.u, f = p.m.fog.uniforms; u.tH.value = f.tH.value; u.uHG.value.copy(f.uHG.value); u.tD.value = p.hdr.depthTexture; u.tF.value = p.hist[p.hk].texture; u.uNF.value.set(cam.near, cam.far); u.uPx.value.set(1 / p.w, 1 / p.h); cam.getWorldDirection(u.uDir.value); u.uHull.value.copy(hull); u.uAt.value.set(x, z); r.setRenderTarget(p.comp); r.render(this.scene, cam); u.tD.value = u.tF.value = null;
+  }
+}

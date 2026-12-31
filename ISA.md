@@ -2,7 +2,7 @@
 task: Marshlight, a realistic browser 3D game on the real map of Carei
 slug: marshlight
 phase: climbing
-progress: 23/28
+progress: 28/34
 started: 2026-12-30
 principal_stated_goal: "Create something awesome tonight. Come up with an original idea for a 3d game that involves the city of Carei, Romania, and more specifically it's map. The game should look very realistic, using normal maps, ambient occlusion, volumetric fog, realistic light, subsurface scattering, weight maps and anything that's needed to create a realistic 3D game which is fun to play, it's engaging and appealing too. [...] Use threejs, should be able to run in a browser using my video card on my laptop. [...] Generating realistic sounds and atmospheric music should be part of the game."
 ---
@@ -20,7 +20,7 @@ A playable night in the flooded centre of Carei, on its real street network, tha
 - **Win:** link the synagogue, the twin churches and the cathedral, get back to the water tower, then keep it lit through a 75 s last stand. On the first night a landmark stays won once linked. On a hard night all three must be linked at once.
 - **Lose:** the tower goes dark, or you sit in the fog for 5 s with no oil.
 - **Boat:** Space pushes the pole; a push 0.9 to 1.3 s after the last one is stronger. W poles for you, without the bonus. A/D steer.
-- **Oil (100):** never spent on moving. Lighting 8 (first night 6), raised lantern 3/s, fog contact 4/s (2.5). Snuffing a lamp returns 6 and baits the fog. Refill at the castle, the tower and the linked synagogue. Barrels hold 15.
+- **Oil (100):** never spent on moving. Lighting 8 (first night 6), raised lantern 3/s, fog contact 4/s (2.5). Snuffing a lamp returns 6 and baits the fog. Refill within 20 m of the walls of the castle, the tower and the linked synagogue. Barrels hold 15.
 - **Fog:** picks a target, sounds a horn 20 s ahead (28), travels along streets, drains a lamp in 15 s (26), longer on a loop. A raised lantern drives it off. In the last stand one bank always goes for the tower and drains it in 20 s (25).
 - **Landmark powers:** bells at the churches and the cathedral clear 160 m; the synagogue is a second root that never goes out; the Soldier Monument halves draining; Saint Florian halves the cost of lighting; the 1810 plane tree protects the park lamps.
 - All numbers live in `T` and `CALM` in src/sim.ts and can be changed live with G.
@@ -36,12 +36,16 @@ Each names the probe that would prove it wrong.
 - [x] C7: at 1920x1200 on the 780M the full game holds a playable frame rate, median 45 fps or better (timed run with the surge active). Evidence: 40 s of bot play in headless Chrome on the real graphics chip, after the second play test: median 16.7 ms, 50.5 fps average, p95 33.4 ms, rendered at 1267x792 and scaled up. First version: 51 fps at 1190x744.
 - [x] C8: every key view is readable at night: start, dark street, lit loop, each landmark, attack (viewed stills). Evidence: stills of start, dark street, park, lit street, each landmark and a real attack viewed after the art pass.
 - [x] C9: castle, tower, synagogue, twin churches and cathedral are recognisable beside their photos (viewed stills). Evidence: new stills viewed; judged by the author only.
-- [x] C10: sound effects and music are generated in code, audible, not clipping, and follow fog, network and dawn (offline render levels). Evidence: offline render levels re-run on the final mix; stroke stands 16 dB above the background above 200 Hz, standing still and at full speed. Nobody has listened to it yet.
+- [x] C10: sound effects and music are audible, not clipping, and follow fog, network and dawn (offline render levels). Evidence: offline render levels re-run on the final mix; stroke stands 16 dB above the background above 200 Hz, standing still and at full speed. The owner found the first sounds too electronic; they were replaced by recordings in the third round.
 - [x] C11: dawn drains the town: water falls, streets appear, fog lifts (viewed frames). Evidence: dawn still viewed after the art pass; restart returns to night with the water back.
-- [x] C12: OpenStreetMap is credited in the game, and no third-party photo is in the project (grep, file list). Evidence: credit seen on the title screen; public/ holds only textures and world.json.
+- [x] C12: OpenStreetMap is credited in the game, no photo of the real buildings is in the project, and everything made by others is listed in LICENSES.md (grep, file list). Evidence: credit seen on the title screen; public/ holds textures, leaf photos, two HDR skies, sounds, sculpted shapes and world.json.
 - [x] C15: water mirrors the scene, caustics show on walls near the water and on the bed, and the ground has relief (viewed stills). Evidence: stills viewed.
 - [x] C16: trees, reeds, grass and stones are drawn as instanced batches (draw calls counted). Evidence: 155 to 330 draw calls with 1001 trees and 114000 grass and bank plants.
 - [x] C17: a player who defends wins clearly more often than one who does not (bot runs). Evidence: 32 nights each: defending bot won 28, passive bot won 11 (first night, with ghost boats).
+- [x] C18: every spot of water within 20 m of a refill building refills (sampled over the canal grid). Evidence: castle 17 to 100%, tower 52 to 100%, synagogue 47 to 100% of the water near the walls.
+- [x] C19: no frame holds a broken number, also with ghosts flying through the camera in rain (every pixel of whole frames read back). Evidence: none in the last runs over the town, dry and in rain; seven frames that broke before were replayed clean.
+- [x] C20: plants near walls do not sparkle (second difference between frames, camera still, five spots). Evidence: 5.1, 1.0, 1.6, 10.4, 3.5 before; 1.1, 0.4, 0.2, 5.9, 0.3 after.
+- [x] C21: showers come by chance, show on the water and end by dawn, and the rules do not know them (twelve simulated nights, stills, bots). Evidence: 2 to 5 showers in ten minutes, rain 11 to 28% of the time; rings seen in stills.
 - [x] R1 to R4: wake and foam trail behind the boat, four lamp designs with one to three lights, three wall lanterns on the castle, dry boat. Evidence: stills viewed.
 - [x] R5, R17: the boatman works with his whole body and the boat rides on springs. Evidence: measured over 14 s of poling: hips travel 10 to 15 cm, torso bends 27 and turns 71 degrees, planted feet move 0.000; heave 7.4 cm, pitch 4.1 and roll 10.4 degrees peak to peak; wrists stay 3 to 6 cm from the pole.
 - [x] R6 to R11: moonlit clouds and shafts through leaves, 1001 trees in 14 models, 1500 shrubs, 17000 reeds, 114000 grass and bank plants, new shore, lighter water. Evidence: stills viewed.
@@ -52,6 +56,12 @@ Each names the probe that would prove it wrong.
 - [x] N6, N9: weathered houses with whole roofs and ivy, synagogue rebuilt. Evidence: all 32 test roof faces point outward; stills compared with the photo, judged by the author only.
 - [x] N7, N8, N10, N11, N14: crows, water beast, smoke ghosts, fog banks, ghost boats that see, chase, lose and rob. Evidence: each forced and viewed in stills; 32 bot nights per mode, before and after the ghost boats: defending 12 to 11 (hard) and 29 to 28 (first night), passive 9 to 11. The defending bot hides early, so ghost difficulty for people is unproven.
 - [x] N13: help on the title and on H. Evidence: opened with a real click and a real key; H stops the clock, Esc resumes.
+- [x] Third R5: neither hull nor camera enters a building. Evidence: 26,025 hull poses and 568 camera poses, none inside.
+- [x] Third R6, R9, R11 to R13: cathedral, twin churches, castle, monument, tower and stable against references and real sizes. Evidence: stills beside photos, size table in docs/06-third-playtest.md, judged by the author only.
+- [x] Third R7, R8, R10, Nerve, Salvage: four or five ghost boats, stars, comets, flying ghosts, boatyard. Evidence: each forced and viewed; Nerve farming and save tests pass.
+- [x] Third P1 to P5: materials, reflections, haze, lens blur, HDR skies. Evidence: stills and dawn flight viewed, cost measured.
+- [x] Boat and boatman: scanned wood inside and outside, cloth, fur, face and hands. Evidence: stills at night, dawn, covered, rolled 7 degrees both ways and ten points of the stroke; cost 20.2 to 21.0 ms.
+- [ ] Third R1 to R4: natural sounds, more dogs, audible music. Open: recordings in place and levels measured, the owner has to judge by ear.
 - [ ] N4, N12: more frightening, and the new sounds. Open: levels are safe (peak below 1.0), the owner has to judge.
 - [x] Anti C13: it must not become errands: no oil spent on moving, and every surge attack is announced (sim assertions). Evidence: assertions in tools/play.mjs pass.
 - [x] Anti C14: it must not be murky black: mean brightness of play stills stays above a set floor (measured stills). Evidence: play stills measured 134 65 113 146 74 130 of 255 (first five from the look script, then live play).

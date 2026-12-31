@@ -1,5 +1,6 @@
 // Turns raw OpenStreetMap data into the game board: public/world.json
 import fs from 'node:fs';
+import {solids,wallAt} from '../src/solids.ts';
 import assert from 'node:assert/strict';
 const e=JSON.parse(fs.readFileSync('data/osm-raw.json')).elements,K=111320,C=Math.cos(47.6838*Math.PI/180);
 const xy=p=>[(p.lon-22.4668)*K*C,-(p.lat-47.6838)*K],CX=0,CZ=-60,R=380,D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -93,7 +94,7 @@ let moved=0,dropped=0;const out=[];
 for(const b of bl){const g=b.g.map(p=>p.slice());let mv=false;for(const p of g)for(let k=0;k<40&&S2(p)>-.9;k++){const gx=S2([p[0]+1,p[1]])-S2([p[0]-1,p[1]]),gz=S2([p[0],p[1]+1])-S2([p[0],p[1]-1]),l=Math.hypot(gx,gz)||1;p[0]-=gx/l*.5;p[1]-=gz/l*.5;mv=true}
  let bad=Math.abs(area(g))<14||Math.sign(area(g))!=Math.sign(area(b.g))||Math.abs(area(g))<Math.abs(area(b.g))*.35;for(let i=0;i<g.length&&!bad;i++){const a=g[i],q=g[(i+1)%g.length];for(let t=0;t<=1;t+=.1)if(S2([a[0]+(q[0]-a[0])*t,a[1]+(q[1]-a[1])*t])>.2)bad=true}
  if(bad){dropped++;continue}if(mv)moved++;if(area(g)<0)g.reverse();const A=Math.abs(area(g)),lv=+b.t['building:levels'],h=lv?lv*3.1+1:/apartments/.test(b.t.building)?15.5:A<60?3.4:A<160?4.6:A<420?6.8:A<900?8.6:10.5;
- out.push({g:g.map(p=>p.map(v=>+v.toFixed(2))),h:+(h+(b.id%7)*.13).toFixed(2),k:/apartments/.test(b.t.building)||lv>3?'block':'house',s:b.id%1000})}
+ out.push({g:g.map(p=>p.map(v=>+v.toFixed(2))),h:+(h+(b.id%7)*.13).toFixed(2),k:b.t.building==='stable'?'stable':/apartments/.test(b.t.building)||lv>3?'block':'house',s:b.id%1000})}
 // audit the canals
 let stuck=0,samp=0;for(const x of edges)for(let i=1;i<x.pts.length;i++)for(let t=0;t<=1;t+=.1){const p=[x.pts[i-1][0]+(x.pts[i][0]-x.pts[i-1][0])*t,x.pts[i-1][1]+(x.pts[i][1]-x.pts[i-1][1])*t];samp++;if(S2(p)<3.2){stuck++;if(stuck<12)console.log("tight",p.map(Math.round),S2(p).toFixed(1),x.name)}for(const [k,g] of LMP)if(polyD(p,g)<1)console.log('canal touches',k,p.map(Math.round))}
 if(!process.env.LOOSE)assert.equal(stuck,0,'every canal centre has 3.2 m of water on both sides');
@@ -101,6 +102,8 @@ const by=new Uint8Array(G*G);for(let i=0;i<by.length;i++)by[i]=Math.max(0,Math.m
 const r1=v=>+v.toFixed(2),rp=q=>q.map(p=>p.map(r1));
 const deg=N.map((_,i)=>edges.filter(x=>x.a==i||x.b==i).length);
 const W={cx:CX,cz:CZ,r:R,grid:{n:G,cell:CELL,ox:OX,oz:OZ,b64:Buffer.from(by).toString('base64')},nodes:N.map((n,i)=>({x:r1(n.p[0]),z:r1(n.p[1]),lm:n.lm,label:n.label,deg:deg[i]})),edges:edges.map(x=>({a:x.a,b:x.b,name:x.name,len:r1(x.len),park:x.park,pts:rp(x.pts)})),lm,buildings:out,sites:Object.fromEntries(LMP.map(([k,g])=>[k,rp(area(g)<0?g.reverse():g)])),park:rp(park),moat:rp(moat)};
+// centre lines bend around walls that stand in the water, such as the round corner towers of the castle
+{const so=solids(W),wl=(x,z)=>wallAt(so,x,z);for(const e of W.edges)for(let n=0;n<6;n++){let m=1.7,k=0,q;for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],l=D(a,b);for(let t=1;t<l;t+=.5){const x=a[0]+(b[0]-a[0])*t/l,z=a[1]+(b[1]-a[1])*t/l,d=wl(x,z);if(d<m){m=d;k=i;q=[x,z]}}}if(!q)break;const a=e.pts[k-1],b=e.pts[k],l=D(a,b),nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l;let best;for(let o=.5;o<9&&!best;o+=.25)for(const s of [1,-1])if(!best&&wl(q[0]+nx*o*s,q[1]+nz*o*s)>2.6)best=[q[0]+nx*o*s,q[1]+nz*o*s];if(!best)break;e.pts.splice(k,0,best.map(r1));e.len=r1(plen(e.pts));console.log('bent',e.name,best.map(Math.round))}}
 fs.mkdirSync('public',{recursive:true});fs.writeFileSync('public/world.json',JSON.stringify(W));
 console.log({lamps:N.length,streets:edges.length,loops:edges.length-N.length+1,deadEnds:deg.filter(d=>d==1).length,km:+(edges.reduce((s,x)=>s+x.len,0)/1000).toFixed(2),maxLen:Math.max(...edges.map(x=>x.len))|0,minLen:Math.min(...edges.map(x=>x.len))|0,buildings:out.length,moved,dropped,kb:fs.statSync('public/world.json').size>>10,lm});
 // svg preview

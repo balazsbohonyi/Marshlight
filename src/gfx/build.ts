@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { L } from './assets';
 export type V2 = [number, number];
-export type M = { a: number; b?: number; kind?: number; seed?: number; tint?: [number, number, number]; ao?: [number, number]; cell?: number; floor?: number; y0?: number };
+export type M = { a: number; b?: number; kind?: number; seed?: number; tint?: [number, number, number]; ao?: [number, number]; cell?: number; floor?: number; y0?: number; /** how much age has done to it, 0 to 1. Left out: a house nobody looked after. */ wear?: number };
 /** Collects metric-UV geometry into 90 m chunks so off-screen parts are culled. Parts added while `fine` is on go into 30 m chunks that dissolve with distance: far away they are smaller than a pixel and cost as much as a wall. */
 export class Build {
   ch = new Map<string, { p: number[]; n: number[]; u: number[]; m: number[]; c: number[]; w: number[] }>(); fch: Build['ch'] = new Map(); fine = false; constructor(public size = 90) { }
   tri(ps: number[][], ns: number[][], us: number[][], ws: number[][], m: M, ao: number[]) {
     const sz = this.fine ? 30 : this.size, ch = this.fine ? this.fch : this.ch, k = sz >= 1e6 ? '0' : Math.floor(ps[0][0] / sz) + ',' + Math.floor(ps[0][2] / sz); let g = ch.get(k); if (!g) ch.set(k, g = { p: [], n: [], u: [], m: [], c: [], w: [] }); const t = m.tint ?? [1, 1, 1];
-    for (let i = 0; i < 3; i++) { g.p.push(...ps[i]); g.n.push(...ns[i]); g.u.push(...us[i]); g.w.push(...ws[i]); g.m.push(m.a, m.b ?? m.a, m.kind ?? 0, m.seed ?? 0); g.c.push(t[0], t[1], t[2], ao[i]); }
+    for (let i = 0; i < 3; i++) { g.p.push(...ps[i]); g.n.push(...ns[i]); g.u.push(...us[i]); g.w.push(...ws[i]); g.m.push(m.a, m.b ?? m.a, m.kind ?? 0, Math.round(m.seed ?? 0) + Math.min(.95, m.wear ?? 0)); g.c.push(t[0], t[1], t[2], ao[i]); }
   }
   quad(a: number[], b: number[], c: number[], d: number[], m: M, uv: number[][], ao = [1, 1, 1, 1], ws: number[][] = [[0, 0], [0, 0], [0, 0], [0, 0]], n?: number[]) {
     if (!n) { const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; if (Math.hypot(...f) < 1e-4) { f[0] = c[0] - a[0]; f[1] = c[1] - a[1]; f[2] = c[2] - a[2]; } n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; const l = Math.hypot(...n) || 1; n = n.map(v => v / l); }
