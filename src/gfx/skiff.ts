@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { U } from './mat';
 const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z); type V = THREE.Vector3;
-const WOODS = ['Wood062', 'Wood060', 'rough_wood'], CLOTHS = ['caban', 'curly_teddy_natural', 'brown_leather', 'rough_linen', 'knitted_fleece'];
+const WOODS = ['Wood062', 'Wood060', 'rough_wood'];
 export type Scans = { d: THREE.DataArrayTexture; n: THREE.DataArrayTexture };
 /** Loads a set of scans into two texture arrays: d = colour, n = slope x, slope y, roughness, shade. */
 async function scans(names: string[], S: number): Promise<Scans> {
@@ -12,10 +12,8 @@ async function scans(names: string[], S: number): Promise<Scans> {
   for (const t of [o.d, o.n]) { t.needsUpdate = true; t.onUpdate = (q: any) => { q.image.data = null; q.onUpdate = null; }; } return o;
 }
 export const loadScans = () => scans(WOODS, 2048);
-/** Cloth for the first boatman in man.ts, no longer used. */
-export const loadCloth = () => scans(CLOTHS, 1024);
 
-const K = { wood: 0, iron: 1, rope: 2, end: 3, lap: 4, pole: 5 };
+const K = { wood: 0, iron: 1, rope: 2, end: 3, lap: 4 };
 type O = { l?: number; t?: number[]; kind?: number; tar?: number; seed?: number; r?: number; ao?: (p: V) => number; flip?: boolean; open?: boolean };
 type St = { c: V; x: V; y: V; w: number; h: number };
 class Yard {
@@ -65,12 +63,11 @@ float h1(float n){ return fract(sin(n*12.9898)*43758.5453); }`)
  // tar on the outside: thick and glossy where it lies, rubbed thin on edges and where the grain stands up
  float tar=vC.a; if(tar>.01){ float rub=smoothstep(.013,.001,edge+(n3.b-.5)*.012)*.75+smoothstep(.36,.66,n2.g*.50+n1.r*.35+lum*.60)*.62; float k=tar*(1.-min(rub,.92)); A=mix(A*vec3(1.15,1.0,.84),A*vec3(.34,.28,.225)+.004,k); gR=mix(gR,.40+.30*n2.b,k*.85); nx*=1.-.35*k; }
  // bare wood: hands, ropes and boots polish the edges pale; dirt lies in the corners
- else if(kd==0.||kd==5.){ float rub=smoothstep(.012,.0,edge+(n3.b-.5)*.014); A=mix(A,A*1.55+.012,rub*.55); gR=mix(gR,.62,rub*.5); }
+ else if(kd==0.){ float rub=smoothstep(.012,.0,edge+(n3.b-.5)*.014); A=mix(A,A*1.55+.012,rub*.55); gR=mix(gR,.62,rub*.5); }
  float shade=vK.z; if(kd==4.) shade*=mix(.34,1.,smoothstep(.0,.030,vE.y-vE.x-.026)); shade*=mix(1.,.62,smoothstep(.55,.15,vK.z)*n2.g);
  // water: soaked and green below the line outside, with the pale mark it leaves when it dries; damp and puddles in the bilge
  float wet=0.; if(tar>.01){ float y=vB.y+(n2.g-.5)*.07+(n1.r-.5)*.04; wet=smoothstep(.10,.015,y); A=mix(A,vec3(.030,.040,.017)*(.5+n3.g*1.3),smoothstep(.055,-.03,y)*.62); A+=vec3(.050,.046,.036)*smoothstep(.030,.0,abs(y-.115))*(.3+n3.b)*.55; }
- else if(kd!=1.&&kd!=5.&&abs(vB.x)<.60){ float lift=pow(abs(vB.z)/3.3,3.2)*.42, y=vB.y+.17-lift; wet=smoothstep(.115,.055,y)*smoothstep(.42,.66,n1.g*.6+n1.r*.5+.10*smoothstep(1.6,.2,abs(vB.z-.4))); }
- if(kd==5.){ wet=smoothstep(-1.35,-1.75,vB.y+n2.g*.25); }
+ else if(kd!=1.&&abs(vB.x)<.60){ float lift=pow(abs(vB.z)/3.3,3.2)*.42, y=vB.y+.17-lift; wet=smoothstep(.115,.055,y)*smoothstep(.42,.66,n1.g*.6+n1.r*.5+.10*smoothstep(1.6,.2,abs(vB.z-.4))); }
  if(kd!=1.) wet=max(wet,uDamp*(.45+.45*n2.g)*(kd==2.?.6:1.)); A*=mix(1.,.50,wet); gR=mix(gR,.16+.10*n3.b,wet*.88); nx*=1.-.45*wet;
  if(kd==1.){ float rust=smoothstep(.42,.70,n2.g*.6+n3.g*.45); A=mix(vec3(.105,.105,.110),vec3(.150,.062,.028),rust*.75)*vC.rgb*(.75+.5*n3.b); gM=mix(.82,.12,rust); gR=mix(.46,.88,rust)+n3.b*.08; nx=(vec2(n2.b,n3.b)-.5)*.5; gA=1.; }
  if(kd==2.){ float a=vE.x*6.2832, w=a*1.+vU.x*150., st=.5+.5*sin(w*3.), fb=.5+.5*sin(w*3.+a*9.+vU.x*900.); A=vec3(.36,.27,.165)*vC.rgb*(.35+.65*sqrt(st))*(.82+.25*fb)*(.65+.6*n1.g); nx=vec2(cos(w*3.)*.75,cos(w*3.)*.5); gR=.95; gA=.5+.5*st; }
@@ -125,7 +122,5 @@ export function buildSkiff(mat: THREE.Material) {
   { const z = -.38, c = v(-.21, low(z) + .060, z), a = .3, ax = v(Math.cos(a), 0, -Math.sin(a)), az = v(Math.sin(a), 0, Math.cos(a)), at = (x: number, y: number, q: number) => c.clone().addScaledVector(ax, x).addScaledVector(az, q).add(v(0, y)), W = .235, D = .165, o: O = { l: 1, t: [1.35, 1.22, 1.02], r: .003, ao: p => .55 + .45 * Math.min(1, (p.y - c.y) / .2) }; for (const y of [.045, .125, .205]) { for (const s of [1, -1]) { Y.board([-1, 1].map(k => ({ c: at(k * W, y, s * D), x: v(0, 1), y: az.clone().multiplyScalar(s), w: .070, h: .012 })), o); Y.board([-1, 1].map(k => ({ c: at(s * (W - .006), y, k * (D - .008)), x: v(0, 1), y: ax.clone().multiplyScalar(s), w: .070, h: .012 })), o); } } for (const s of [1, -1]) for (const q of [1, -1]) { Y.board([0, 1].map(k => ({ c: at(s * (W - .025), k * .244, q * (D - .020)), x: ax, y: az, w: .030, h: .026 })), { ...o, l: 2 }); for (const y of [.045, .125, .205]) for (const e of [-.018, .018]) Y.nail(at(s * (W - .025), y + e, q * (D + .006)), az.clone().multiplyScalar(q), .0045); } for (let i = 0; i < 4; i++) Y.board([-1, 1].map(k => ({ c: at(k * (W + .012), .252 + (i === 3 ? .004 : 0), (i - 1.5) * .088 + (i === 3 ? .006 * k : 0)), x: az, y: v(0, 1), w: .083, h: .013 })), { ...o, ao: () => .95 }); }
   // iron crook for the lantern, stepped through the foredeck, with its collar
   { const N = 30, P = Array.from({ length: N + 1 }, (_, i) => { const t = i / N; if (t < .62) return v(0, .0 + t / .62 * 1.82, 2.62); const a = (t - .62) / .38 * Math.PI * 1.06; return v(0, 1.82 + Math.sin(a) * .2, 2.82 - Math.cos(a) * .2); }); Y.tube(P, i => .0165 - (i > 20 ? (i - 20) * .0006 : 0), 8, { kind: K.iron, t: [.8, .8, .82] }); const y = low(2.62) + (top(2.62) - low(2.62)) * .90; Y.board([0, 1].map(k => ({ c: v(0, y + .008 + k * .012, 2.62), x: v(1), y: v(0, 0, 1), w: .11, h: .085 })), { kind: K.iron, r: .003 }); for (const s of [1, -1]) Y.nail(v(s * .04, y + .021, 2.62), v(0, 1), .007); }
-  const boat = Y.mesh(mat), Pn = new Yard(); // the pole: a peeled young spruce, not quite straight, shod with iron
-  { const P = Array.from({ length: 26 }, (_, i) => { const y = -3.06 + i / 25 * 4.96; return v(Math.sin(y * 1.7) * .004, y, Math.cos(y * 2.3 + 1) * .004); }); Pn.tube(P, i => (.0275 - i * .00036) + .0011 * Math.sin(i * 2.7) - (i === 25 ? .005 : 0), 10, { l: 1, t: [1.62, 1.50, 1.24], kind: K.pole }); Pn.tube([v(0, -3.14, 0), v(0, -3.10, 0), v(0, -2.86, 0), v(0, -2.85, 0)], i => [.006, .022, .0315, .029][i], 10, { kind: K.iron }); }
-  return { boat, pole: Pn.mesh(mat), tris: (Y.I[0].length + Y.I[1].length) / 3 };
+  return { boat: Y.mesh(mat), tris: (Y.I[0].length + Y.I[1].length) / 3 };
 }

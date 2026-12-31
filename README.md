@@ -46,7 +46,6 @@ Link the synagogue, the twin churches and the cathedral, then keep the tower lit
 | `src/gfx/wisps.ts`, `src/gfx/comet.ts` | The flying ghosts and the comets |
 | `src/gfx/skiff.ts` | The boat, board by board |
 | `src/gfx/boatman.ts` | The boatman and his pole, made in Blender (`public/man/`): plays his strokes in step with the pushes, ducks and leans with his hands kept on the pole |
-| `src/gfx/man.ts` | The first boatman, built in code. No longer used, nor are `public/sculpt/boatman.bin` and the cloth scans in `public/boat/` |
 | `src/omens.ts` | Decides when something frightens you: figures, crows, the thing in the water. Never touches the rules. Ghost boats do, so they live in `src/sim.ts` |
 | `src/audio.ts`, `src/wet.ts` | Mixes and places the sound. Animals, voices and music are recordings; `wet.ts` builds water from single bubbles at run time |
 | `src/bank.ts`, `src/bank.worker.ts` | Loads the clips from `public/snd/` and makes the generated ones on a second thread |
@@ -54,8 +53,8 @@ Link the synagogue, the twin churches and the cathedral, then keep the tower lit
 | `tools/skies.mjs` | Packs the two HDR skies into `public/sky/` (needs ImageMagick) |
 | `src/hud.ts` | Interface and map |
 | `tools/trees.mjs`, `tools/leaves.mjs` | Grow the trees and pack the leaf sheet into `public/tree/` |
-| `tools/boattex.mjs` | Packs the wood and cloth scans into `public/boat/` (needs ImageMagick) |
-| `tools/statues.mjs`, `tools/boatman.mjs`, `tools/watcher.mjs` | Sculpt Saint Florian, the first boatman (no longer used) and the figures into `public/sculpt/` |
+| `tools/boattex.mjs` | Packs the wood scans into `public/boat/` (needs ImageMagick) |
+| `tools/statues.mjs`, `tools/watcher.mjs` | Sculpt Saint Florian and the figures into `public/sculpt/` |
 | `tools/shot.mjs`, `tools/live.mjs`, `tools/lab.mjs` | Stills, live runs and scripted checks in headless Chrome |
 
 ## Credits
