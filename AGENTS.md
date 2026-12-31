@@ -1,0 +1,115 @@
+# Marshlight: notes for agents
+
+A 3D browser game set in the real streets of Carei, Romania, flooded at night. three.js, TypeScript, Vite, npm. It has to look real, frighten a little, and run on a laptop with an integrated Radeon 780M.
+
+Where to look first:
+
+- `README.md`: how to run it, the controls, and what each file does.
+- `STORY.md`: the idea, the story of the night, the history behind it, and which parts are invented. Read it before writing in-game text or adding a creature, omen or landmark.
+- `ISA.md`: goal, rules of the game, decisions, and every claim with its evidence. Read it before changing a rule or reopening a decision.
+- `docs/04-art-pass.md`: what the real lamp posts, castle, monument and statue look like. Read it before remodelling one of them.
+- `docs/05-second-playtest.md`, `docs/06-third-playtest.md`: what the owner asked for, what was slow, real building sizes, measurements. Read them before work on speed, sound or a landmark.
+
+## Working with the owner
+
+- Change what was asked and leave the rest as it is. He approved the feel of poling. Leave that and the balance of the nights alone unless he asks; propose a change, then wait.
+- For a new feature with more than one good shape, bring ideas first and build the ones he picks.
+- Commit, push or deploy only when he asks. Commit messages carry no attribution lines and name no AI tool.
+- Report only what you checked, and name what you did not. Sound quality, fear and difficulty for people are his to judge: ask him to listen or play.
+
+## The look and the sound he wants
+
+- **True to Carei.** Landmarks keep their real size and shape, taken from the map outline, published sizes and photos. The map can be incomplete: it holds only a third of the Greek Catholic church.
+- **Worn, lightly.** Houses are weathered. The castle and the churches are only slightly aged; heavy ageing on the castle was turned down on request.
+- **Dark but readable.** Trees, banks and water stand apart at night. Moonlight in the fog is soft, leaves do not glow, the water is on the light side.
+- **Calm picture.** Plants do not sparkle and trees do not visibly swap detail. Judge this on moving frames, because a still hides it.
+- **Real sounds.** Animals, voices, rain and music instruments are recordings; synthesised ones were rejected as too electronic. Only water, wood, metal and fire are generated.
+- **Dry boat, solid walls.** No water shows inside the hull, and neither the hull nor the camera enters a building.
+
+## Rules of the code
+
+**The simulation stands alone.** `src/sim.ts`, `src/solids.ts` and `src/brain.ts` also run in plain Node for the bots.
+
+- They import no three.js and touch no DOM. Imports among them end in `.ts`, and the syntax must be erasable: no enums, no constructor parameter properties.
+- Randomness comes from the seeded `rnd()`. Ghost boats use their own stream, `grnd()`, so that changing them does not change the fog's plans.
+- Rain, omens, flying ghosts, sound and picture read the simulation and never change it. Anything that can help or harm the player belongs in `sim.ts`.
+- Every rule number lives in `T`, with the first-night overrides in `CALM`. Two promises are asserted by the bots: moving costs no oil, and every attack is announced.
+- A changed rule also changes the help, gauge texts and map in `src/hud.ts`, the hints in `src/main.ts`, plus `README.md` and `ISA.md`.
+
+**The map is generated.** `public/world.json` comes from `data/` through `npm run bake`. Edit `tools/bake.mjs`, bake again, and keep both in the same change. Units are metres, +x is east, +z is south, the castle is near the origin. A heading `a` points along `(sin a, cos a)`.
+
+**A landmark has two shapes.** The model is in `src/gfx/`, the outline that stops the boat is in `src/solids.ts`. Change them together, then run `npm run bake`, because baking bends the canals away from those outlines.
+
+**Style.** Dense code with long lines, and short plain-English comments that give the reason. Match the file you are in; reformatting buries the real change.
+
+## How the realism is made
+
+One idea holds it together: **everything reads the same light and the same weather.** The shared values `U` in `src/gfx/mat.ts` hold the lamps, moon, ambient light, fog and light grid, water level and rain. Walls, plants, water, fog and sky all use them, so a lamp that goes out leaves the wall, the fog and its reflection together. A new material reads `U` too, or it looks pasted in.
+
+**Materials (PBR).**
+- Walls, roofs, wood, stone and metal share one patched `MeshStandardMaterial` (`townMaterial`), with 18 scanned surfaces in texture arrays. Each scan has three files: `_d` colour, `_n` normal, `_a` packed as red = ambient occlusion, green = roughness. Colour is loaded as sRGB, the other two as plain data.
+- Metalness is set per kind of surface in the shader, and rust and dirt lower it. Polished parts and scratches change roughness as well as colour.
+- Two surfaces are blended per point (weight maps) by noise, height above the water and the brightness of the texture, so plaster breaks off along real edges. Streaks, cracks, damp, moss and the tide line go on top.
+- Wet means darker and smoother: lower the colour and the roughness together.
+- Close up, fine grain and scratches fade in, so nothing looks like plastic. Windows are set back with parallax and wake with the light grid.
+- The ground, plants and water have their own cheaper shaders. Boat and boatman have their own scans in `public/boat/`. Leaves and skin let some light through (subsurface scattering).
+
+**Light.** The moon, or the sun at dawn, casts one shadow map that follows the boat. The lantern casts its own shadows. The nearest lamps come from a fixed pool. Two HDR skies, with the clouds in front, are turned into environment maps that light and reflect in every PBR surface. Occlusion comes twice: baked into the models, and screen-space at two sizes for corners and whole walls.
+
+**Planar reflections** (`render` in `src/gfx/pipeline.ts`, `src/gfx/water.ts`).
+- The town is drawn again from a camera mirrored below the water, at half size, and cut off at the water line.
+- The water shader bends that picture with its waves and mixes it by viewing angle (Fresnel): murky green looking down, a mirror at a low angle. Reflected things get fog and haze for the full distance the light travels.
+- Waves are three drifting layers plus a live simulation around the boat for wake and pole rings. Highlights, foam, algae, rain rings and caustics on walls and bed complete it.
+
+**Volumetric fog and light** (`fog` and `settle` in `src/gfx/pipeline.ts`).
+- Each ray takes 15 steps at half resolution, closer together near the camera. Density comes from the simulation's fog grid, height above the water and drifting 3D noise.
+- Every step asks the moon's shadow map whether it is lit, which makes the shafts between leaves and roofs. Farther out a height picture of the town answers instead. Every lamp and the lantern also light the fog around them, more when you look towards them.
+- The steps are jittered, then blended with earlier frames and scaled up along depth edges. That is what makes so few steps look smooth.
+
+**Atmospheric perspective** (`HAZE` in `src/gfx/mat.ts`). Separate from the fog: with distance, colours lose contrast and saturation and turn blue-grey, warmer at dawn. Bright lamps resist it. Water reflections and far reeds use the same function.
+
+**Lens blur** (`blur` and `lens` in `src/gfx/pipeline.ts`, focus in `src/view.ts`). The boat and what is just behind it stay sharp, and the background melts into soft discs. Things very close to the camera blur too. A sharp object must not bleed into the blur behind it. The player can turn it off in G.
+
+**Sky.** Ray-marched clouds are drawn a few rows per frame into a dome texture and hide the moon and stars properly.
+
+**Final grade.** Glow, slight colour fringing at the edges, vignette, a cool tint in the shadows, ACES tone mapping and fine grain. Everything before it is in linear half-float, so tone or gamma belongs only here.
+
+To see what one effect does, switch it in G, or set `view.pipe.on` (`ao`, `fog`, `refl`, `bloom`, `lens`, `air`) from a `lab.mjs` script. The boat keeps moving there. For two stills of exactly the same view, run `tools/shot.mjs` with and without `nofog`, `noao` or `norefl`.
+
+## Rendering traps
+
+- **three.js is pinned to an exact version.** Materials patch its built-in shaders with `.replace('#include <…>')`. If an upgrade renames a chunk, the replace does nothing and gives no error. Check every patched material after an upgrade.
+- **One broken number becomes a big black patch**, because the glow spreads it. Guard `pow`, `sqrt`, `normalize` and divisions against negative or zero input where they happen. The filter in the first glow step is only a safety net.
+- **The number of lights is fixed** (`NL` in `src/gfx/mat.ts`: a pool of lamps plus the lantern). Changing it at run time recompiles the shaders and freezes the game.
+- **Layers:** 0 is drawn everywhere, 1 only in the main view, 2 only in shadows and the reflection. Use 1 for the detailed version and 2 for its light double.
+- **Order of a frame:** scene, ambient occlusion, fog, lens blur, then thin plants, smoke, flying ghosts and rain on top, then glow and grading. Whatever is drawn after the fog must add its own fog. The lantern's glow sits in the first metres, so read the separate 12 m fog picture, as the thin plants do.
+- **Nothing thinner than a pixel.** Widen it to a pixel and lower its opacity instead (`uPix`), or it flickers.
+- **Texture reads inside a shader branch** need the mip level given by hand. Otherwise the compiler runs the branch for every pixel.
+- **Plants are instanced and lit per vertex.** Lighting them per pixel cost more than the rest of the scene.
+- **Reflections and shadows update on alternate frames**, so a one-frame check can show an old one.
+
+## Checking a change
+
+There is no unit test suite. Pick the checks that match the change:
+
+| Change | Check |
+|---|---|
+| Any code | `npm run build` |
+| Rules, map or outlines | `npm run bots`, before and after. Eight nights per setting is noisy, so compare more seeds with `BATCH=1`, `BATCH=2` and so on |
+| Picture | Stills from `tools/shot.mjs` or `tools/lab.mjs`, looked at by eye, with zero shader or console errors. Then a look in normal Chrome, which has shown faults the stills did not |
+| Effects that move | Many frames in a row, read back for broken pixels and flicker, in dry weather and in rain |
+| Speed | Old and new in turns, at a fixed resolution (`scale=`), one run at a time. The laptop's clock drifts, so numbers from different days do not compare |
+| Keys, start-up, sound loading | The production build (`npm run build`, then `npm run preview`, which only serves the last build) with real key events |
+
+- `node tools/lab.mjs script.mjs outDir "bot=0&seed=5"` opens the real game in headless Chrome. The script's default export receives `{ ev, wait, shot, cdp, dir }`, and in the page `window.__bot.hook` gives `begin`, `sim`, `view` and `hud`. Keep `bot` in the query, because the tool waits for that hook. `bot=0` is the passive player, and it still steers the boat once play begins.
+- After setting `lit` on a lamp by hand, call `sim.relink(true)`; otherwise nothing counts as linked.
+- Run one GPU job at a time. Bot runs use only the CPU and can run side by side.
+- Give the tools an output folder outside the project. `npm run shots` writes to `stills/`, which git does not ignore.
+- The Chrome path in the tools is the Windows default.
+
+## Things made by others
+
+- Every new recording, texture, model or package gets a row in `LICENSES.md` with its source link and terms. Prefer CC0. Material with a non-commercial licence stays out.
+- Photos of the real buildings, and any photo the owner sends, are for looking at only. They never enter the project.
+- Original downloads stay outside the repository. The scripts in `tools/` turn them into the small files in `public/`, so change the script and run it again when a file must change.
+- The OpenStreetMap credit stays on the title screen.
