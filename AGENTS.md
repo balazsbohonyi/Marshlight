@@ -8,7 +8,7 @@ Where to look first:
 - `STORY.md`: the idea, the story of the night, the history behind it, and which parts are invented. Read it before writing in-game text or adding a creature, omen or landmark.
 - `ISA.md`: goal, rules of the game, decisions, and every claim with its evidence. Read it before changing a rule or reopening a decision.
 - `docs/04-art-pass.md`: what the real lamp posts, castle, monument and statue look like. Read it before remodelling one of them.
-- `docs/05-second-playtest.md`, `docs/06-third-playtest.md`, `docs/07-fourth-round.md`, `docs/08-rain-and-lens.md`: what the owner asked for, what was slow, real building sizes, measurements. Read them before work on speed, sound or a landmark.
+- `docs/05-second-playtest.md`, `docs/06-third-playtest.md`, `docs/07-fourth-round.md`, `docs/08-rain-and-lens.md`, `docs/09-water-and-light.md`: what the owner asked for, what was slow, real building sizes, measurements. Read them before work on speed, sound or a landmark.
 
 ## Working with the owner
 
@@ -58,8 +58,9 @@ One idea holds it together: **everything reads the same light and the same weath
 
 **Planar reflections** (`render` in `src/gfx/pipeline.ts`, `src/gfx/water.ts`).
 - The town is drawn again from a camera mirrored below the water, at half size, and cut off at the water line.
-- The water shader bends that picture with its waves and mixes it by viewing angle (Fresnel): murky green looking down, a mirror at a low angle. Reflected things get fog and haze for the full distance the light travels.
+- The water shader bends that picture with its waves and mixes it by viewing angle (Fresnel): see-through blue-green looking down, a mirror at a low angle. Dark reflections further ahead get a faint sheen of the sky, which is what makes a dark canal readable. Reflected things get fog and haze for the full distance the light travels.
 - Waves are three drifting layers plus a live simulation around the boat for wake and pole rings. Highlights, foam, algae, rain rings and caustics on walls and bed complete it.
+- How clear the water is depends on the real depth of the bed. `water.ts` repeats the formula of `ground()` in `town.ts`, so change them together. The ground shader bends the bed with the waves and adds the net of light (`tCaus`) of every lamp and the moon.
 
 **Volumetric fog and light** (`fog` and `settle` in `src/gfx/pipeline.ts`).
 - Each ray takes 15 steps at half resolution, closer together near the camera. Density comes from the simulation's fog grid, height above the water and drifting 3D noise.
@@ -73,13 +74,15 @@ One idea holds it together: **everything reads the same light and the same weath
 - Near (closer than 1.5 m): `nmask` finds where there is anything, `nearb` spreads it over what is behind and keeps a second picture of that background.
 - `gaze` moves the focus slowly to a landmark that is looked at for 1.4 s. Everything nearer stays sharp.
 
-**Rain** (`src/gfx/rain.ts`). One gust, `uGust`, drives all of it: the slant of the streaks and, through `squall()` in `src/gfx/mat.ts`, the density of streaks, rings, splashes and the grey veils in the fog. Something new that reacts to rain reads `rainAt` times `squall`. Drips go on for about a minute after a shower and make real ripples.
+**Rain** (`src/gfx/rain.ts`). One gust, `uGust`, drives all of it: the slant of the streaks and, through `squall()` in `src/gfx/mat.ts`, the density of streaks, rings, splashes and the grey veils in the fog. Something new that reacts to rain reads `rainAt` times `squall`. Drips go on for about a minute after a shower and make real ripples. `mist` in the pipeline widens the halos of the street lamps in rain.
+
+**Lightning** (`strike` in `src/view.ts`). A flash borrows the moon's light and its shadow maps while it is clearly the stronger of the two, because the number of lights is fixed. `uMoonDir` is therefore the strongest light, not always the moon; the sky and the clouds read `uSkyDir`. `rush` redraws the shadows in the frame the light jumps.
 
 **Sky.** Ray-marched clouds are drawn a few rows per frame into a dome texture and hide the moon and stars properly.
 
-**Final grade.** Glow, slight colour fringing at the edges, vignette, a cool tint in the shadows, ACES tone mapping and fine grain. Everything before it is in linear half-float, so tone or gamma belongs only here.
+**Final grade.** Glow, slight colour fringing at the edges, vignette, a cool tint in the shadows, ACES tone mapping and fine grain. Everything before it is in linear half-float, so tone or gamma belongs only here. Then `sharp` stretches the picture to the size of the screen, sharpens it a little and adds the grain. It never leaves the range of the neighbouring pixels, so it makes no rims, and at dawn it does almost nothing, because far edges would glitter.
 
-To see what one effect does, switch it in G, or set `view.pipe.on` (`ao`, `fog`, `refl`, `bloom`, `lens`, `air`) from a `lab.mjs` script. The boat keeps moving there. For two stills of exactly the same view, run `tools/shot.mjs` with and without `nofog`, `noao` or `norefl`.
+To see what one effect does, switch it in G, or set `view.pipe.on` (`ao`, `fog`, `refl`, `bloom`, `lens`, `air`, `sharp`) from a `lab.mjs` script. The boat keeps moving there. For two stills of exactly the same view, run `tools/shot.mjs` with and without `nofog`, `noao` or `norefl`.
 
 ## Rendering traps
 
@@ -90,6 +93,8 @@ To see what one effect does, switch it in G, or set `view.pipe.on` (`ao`, `fog`,
 - **Layers:** 0 is drawn everywhere, 1 only in the main view, 2 only in shadows and the reflection. Use 1 for the detailed version and 2 for its light double.
 - **Order of a frame:** scene, ambient occlusion, fog, lens blur, then thin plants, smoke, flying ghosts and rain on top, then glow and grading. Whatever is drawn after the fog must add its own fog. The lantern's glow sits in the first metres, so read the separate 12 m fog picture, as the thin plants do.
 - **Half-size pictures and thin things.** Fog and occlusion are half size. Read depth at the exact pixel they were made from, and blend only neighbours at the same distance, or a pole takes the fog of the far bank and breaks into stripes.
+- **An edge pixel belongs to two places.** Its depth is the near thing, half of its colour may be what is behind. `comp` gives that half the fog of the place behind; without it far bright water makes dashes along the pole.
+- **Plants near the camera shrink, they do not fade.** With two samples per pixel any fading is a pattern of dots. All parts of one plant follow one rule, or seed heads float.
 - **Nothing thinner than a pixel.** Widen it to a pixel and lower its opacity instead (`uPix`), or it flickers.
 - **Texture reads inside a shader branch** need the mip level given by hand. Otherwise the compiler runs the branch for every pixel.
 - **Plants are instanced and lit per vertex.** Lighting them per pixel cost more than the rest of the scene.

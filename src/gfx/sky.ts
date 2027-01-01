@@ -12,7 +12,7 @@ export class Clouds {
   rt = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, depthBuffer: false })); row = 0; cur = 2; mat: THREE.ShaderMaterial; scene = new THREE.Scene(); cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   constructor() {
     this.mat = new THREE.ShaderMaterial({
-      depthTest: false, depthWrite: false, uniforms: { uT: { value: 0 }, uN3: U.uN3, uMoonDir: U.uMoonDir, uMoonCol: U.uMoonSky, uDawn: U.uDawn, uVeil: U.uVeil, uOver: U.uOver },
+      depthTest: false, depthWrite: false, uniforms: { uT: { value: 0 }, uN3: U.uN3, uMoonDir: U.uSkyDir, uMoonCol: U.uMoonSky, uDawn: U.uDawn, uVeil: U.uVeil, uOver: U.uOver },
       vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: `precision highp sampler3D; varying vec2 v; uniform float uT,uDawn,uVeil,uOver; uniform sampler3D uN3; uniform vec3 uMoonDir,uMoonCol;
 const float H0=1.,H1=2.5;

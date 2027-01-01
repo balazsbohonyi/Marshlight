@@ -31,7 +31,7 @@ Open the address it prints, in Chrome or Edge. `npm run build` makes a static co
 - A dog is stranded on a floating door in a dark street near the start, a dog's head on the map until he is aboard. Pole up to him and he comes aboard. He growls towards ghost boats and fog you cannot see yet.
 - The amber diamond on both maps is the next lamp. On the small one it slides along the edge to show the way.
 - **Q** snuffs a lamp, which baits the fog. **B** rings the bells of a lit church.
-- **H** help, **Tab** map, **P** pause, **M** sound, **G** settings and live rule tuning (lens blur, distance haze, reflections, music volume, loud frights and crows can be changed there), **F** frame rate.
+- **H** help, **Tab** map, **P** pause, **M** sound, **G** settings and live rule tuning (lens blur, sharpening, distance haze, reflections, music volume, loud frights and crows can be changed there), **F** frame rate.
 
 Link the synagogue, the twin churches and the cathedral, then keep the tower lit until sunrise.
 

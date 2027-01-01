@@ -2,7 +2,7 @@
 task: Marshlight, a realistic browser 3D game on the real map of Carei
 slug: marshlight
 phase: climbing
-progress: 53/59
+progress: 58/65
 started: 2026-12-30
 principal_stated_goal: "Create something awesome tonight. Come up with an original idea for a 3d game that involves the city of Carei, Romania, and more specifically it's map. The game should look very realistic, using normal maps, ambient occlusion, volumetric fog, realistic light, subsurface scattering, weight maps and anything that's needed to create a realistic 3D game which is fun to play, it's engaging and appealing too. [...] Use threejs, should be able to run in a browser using my video card on my laptop. [...] Generating realistic sounds and atmospheric music should be part of the game."
 ---
@@ -88,13 +88,22 @@ Asked for by the owner: people in lit streets, a dog, stories for the lost thing
 - [x] Anti F12: the two old nights are not easier or harder than before beyond chance, and the picture is not slower beyond the noise (32 bot nights per setting before and after; old and new timed in turns in three views). Before: hard night best bot 14 of 32, average bot 0; first night 32, 29 and passive 13. Evidence: 64 nights: hard, best bot 24 before and 25 after; 32 nights: first night, average bot 29 and 31; passive 26 and 21 of 64. Speed in turns in three views, two to four runs each: the same within what two runs of one version differ (13 to 17 ms on the graphics chip). The bots never trade, so the oil of the loach catcher is not in these numbers. 600 whole frames read back without NaN or infinity.
 
 ### Rain and lens
-Asked for by the owner from a list: seven changes to the rain, four to the lens blur, and the dashed lantern post. Four more from the list wait for another pass, see docs/08-rain-and-lens.md.
+Asked for by the owner from a list: seven changes to the rain, four to the lens blur, and the dashed lantern post. The other four followed, see Water and light. Details in docs/08-rain-and-lens.md.
 - [x] R1: the rain comes in gusts that change slant and density together, and far off it is a grey veil (veil switched on and off in one view). Evidence: stills; the veil could not be seen at first and was made paler, now trees stand dark against it.
 - [x] R2: drops land on the boat, the man, the banks and the lily pads, run down plaster, drip from eaves and branches after the shower, and slide down the glass (stills close up). Evidence: seen in stills on hat, sleeves, seats, pads and the castle tower, faint ones on a bank. Of the drips one falling drop was seen; the rest was checked as a list of places. Not judged in motion by a person.
 - [x] L1: blurred lamps are round discs, dark trees have no light rim, close things are soft at the edge, and the focus goes to a landmark looked at for a while (lens on and off, old and new side by side, focus logged). Evidence: rims around the willow gone; window bars 1 to 2 m away spread over the wall without holes; focus went from 15 m to 90 m in about 5 s at four landmarks and came back; no hunting on two trips of 330 m.
 - [x] V1: the lantern post and the pole are unbroken lines, also in rain and while the boat leans (stills). Evidence: both whole in moving frames in windowed Chrome, dry and in rain. A first fix held only with the boat upright.
 - [x] Anti RL: no broken numbers, no more flicker than before, and no measurable loss beyond 1 ms (whole buffers read back; frames in a row and timing against the version before). Evidence: 0 broken in six settings; flicker with a still camera the same or slightly lower, dry and in rain; .5 ms more dry, .6 ms more in rain.
 - [x] L2: the lens only softens the distance a little, and nothing far away flashes (detail with lens on and off in 48 views; flashes beyond 35 m counted on equal frames, old against new). Evidence: detail lost 7.5% before, 0.6% after; strong flashes 19 before, 0 after; no negative or invalid colours on any night, in rain or at dawn. The owner has not played it yet.
+
+### Water and light
+Asked for by the owner: the four items left from the list, a water path that can be seen on dark canals, caustics from the lamps, and still water that does not look like plastic. Details in docs/09-water-and-light.md.
+- [x] W1: on a dark canal the water ahead stands apart from its banks, also with the lantern covered (fixed views, old against new, brightness measured). Evidence: four dark canals, open water and the covered lantern viewed; brighter in every view and blue against brown banks. Judged by the author only.
+- [x] W2: the bed shows through shallow and middle water, with a moving net of light from the lamps (stills). Evidence: cobbles and caustics seen round the boat and under the street lamps, by night, in rain and on the peat night.
+- [x] V2: ivy close to the camera has no dot pattern (same views, old against new). Evidence: leaves stay whole at 1.2 to 3.8 m from the wall, and a bush that hid part of the boat now leaves it free. Reeds thinner than a pixel are still dotted lines, as before.
+- [x] V3, V5: sharper edges, and wide halos round street lamps in rain (on and off in one frame). Evidence: stills; no rims.
+- [x] V4: a strong flash of lightning throws shadows, and no flash leaves the picture darker than it was (frame by frame). Evidence: shadow of the boat on the water; six flashes measured, brightness 65 before, 68 to 103 at the peak, never below 64 after. Not watched in motion by a person.
+- [ ] Anti WL: no broken pixels, no more flashes or flicker than before, and no measurable loss beyond 1 ms. Open: no broken pixels, flicker lower with a still boat, 5% higher on the water with a gliding one, strong flashes none at night and 4 against 3 at dawn; but it is 2 to 3 ms slower, .76 of it the sharpening. The owner has to weigh that.
 
 ## Out of scope tonight
 Multiplayer, saves, mobile, characters other than the poler, deploy.

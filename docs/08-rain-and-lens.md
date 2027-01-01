@@ -28,10 +28,7 @@ He found the blur washed out and too strong, dark canals darker because of it, a
 
 ## Kept for another pass
 
-- **V2** Ivy and willow branches dissolve in a dot pattern close to the camera. Still very visible when a branch hangs in front of the camera.
-- **V3** Sharpen the picture when it is scaled up.
-- **V4** Lightning that lights the town from one direction and throws shadows.
-- **V5** Wider, softer halos around lamps in rain.
+V2 ivy, V3 sharpness, V4 lightning and V5 wet air were built next, see docs/09-water-and-light.md.
 
 ## Measured
 

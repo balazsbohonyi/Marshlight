@@ -4,7 +4,7 @@ export const U: Record<string, THREE.IUniform> = {
   uTime: { value: 0 }, uWater: { value: 0 }, uDawn: { value: 0 }, uAlb: { value: null }, uNrm: { value: null }, uArm: { value: null }, uNoise: { value: null }, uN3: { value: null }, uLit: { value: null }, uSdf: { value: null },
   uGrid: { value: new THREE.Vector3() }, uSGrid: { value: new THREE.Vector3() }, uL: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -99, 0, 1)) }, uLC: { value: Array.from({ length: NL }, () => new THREE.Vector3()) },
   uMoonDir: { value: new THREE.Vector3(.4, .6, .3).normalize() }, uMoonCol: { value: new THREE.Vector3(.3, .4, .6) }, uDbg: { value: new THREE.Vector4(1, 1, 1, 1) }, uBoat: { value: new THREE.Vector4() },
-  tCA: { value: null }, tCB: { value: null }, tSkN: { value: null }, tSkD: { value: null }, uCMix: { value: 0 }, uVeil: { value: 1 }, tWv: { value: null }, uWv: { value: new THREE.Vector3(1e6, 1e6, 1) }, uHullInv: { value: new THREE.Matrix4() }, /** the small shadow maps of near.ts: the boat against the moon, the man against the lantern, and where the lantern is */ tBm: { value: null }, tBc: { value: null }, uBm: { value: new THREE.Matrix4() }, tBl: { value: null }, uBl: { value: new THREE.Matrix4() }, uBp: { value: new THREE.Vector3() }, tSh: { value: null }, uSM: { value: new THREE.Matrix4() }, uAmb: { value: new THREE.Vector3(.06, .08, .11) }, uLite: { value: 0 }, uPix: { value: .0015 }, uRain: { value: new THREE.Vector4(0, 0, 1, 0) }, uDamp: { value: 0 }, /** squalls: how far they have travelled over the noise, and how far a drop is blown sideways per metre of fall */ uGust: { value: new THREE.Vector4() }, /** the boat from straight above, for drops that land in it */ tTop: { value: null }, uTop: { value: new THREE.Matrix4() }, uOver: { value: 0 }, /** 1 while the peat burns: red horizon, brown smoke */ uPeat: { value: 0 }, /** lightning behind the clouds: direction and strength */ uBolt: { value: new THREE.Vector4(0, 1, 0, 0) }, uCom: { value: new THREE.Vector4(0, 1, 0, 0) }, uComT: { value: new THREE.Vector4(1, 0, 0, .3) }, uMoonSky: { value: new THREE.Vector3(.37, .46, .62) },
+  tCA: { value: null }, tCB: { value: null }, tSkN: { value: null }, tSkD: { value: null }, uCMix: { value: 0 }, uVeil: { value: 1 }, /** the drifting waves, and the light they throw on the bed */ tWave: { value: null }, tCaus: { value: null }, tWv: { value: null }, uWv: { value: new THREE.Vector3(1e6, 1e6, 1) }, uHullInv: { value: new THREE.Matrix4() }, /** the small shadow maps of near.ts: the boat against the moon, the man against the lantern, and where the lantern is */ tBm: { value: null }, tBc: { value: null }, uBm: { value: new THREE.Matrix4() }, tBl: { value: null }, uBl: { value: new THREE.Matrix4() }, uBp: { value: new THREE.Vector3() }, tSh: { value: null }, uSM: { value: new THREE.Matrix4() }, uAmb: { value: new THREE.Vector3(.06, .08, .11) }, uLite: { value: 0 }, uPix: { value: .0015 }, uRain: { value: new THREE.Vector4(0, 0, 1, 0) }, uDamp: { value: 0 }, /** squalls: how far they have travelled over the noise, and how far a drop is blown sideways per metre of fall */ uGust: { value: new THREE.Vector4() }, /** the boat from straight above, for drops that land in it */ tTop: { value: null }, uTop: { value: new THREE.Matrix4() }, uOver: { value: 0 }, /** 1 while the peat burns: red horizon, brown smoke */ uPeat: { value: 0 }, /** lightning behind the clouds: direction and strength */ uBolt: { value: new THREE.Vector4(0, 1, 0, 0) }, uCom: { value: new THREE.Vector4(0, 1, 0, 0) }, uComT: { value: new THREE.Vector4(1, 0, 0, .3) }, uMoonSky: { value: new THREE.Vector3(.37, .46, .62) }, /** where the moon or the sun really is. uMoonDir is where the strongest light comes from, and a flash of lightning takes that over */ uSkyDir: { value: new THREE.Vector3(.4, .6, .3).normalize() },
 };
 /** The shower: middle, radius, strength. rainAt gives how hard it rains at a place, 0 to 1. */
 export const RAIN = 'uniform vec4 uRain; float rainAt(vec2 p){ return uRain.w*(1.-smoothstep(.55,1.,length(p-uRain.xy)/uRain.z)); }';
@@ -116,7 +116,7 @@ if(uDamp>.05&&wallK>.5&&uLite<.5&&over>.1){ // rain runs down plaster and glass 
   vec3 cs=vec3(0.); vec2 hit=vec2(0.); float ws=0.; bool under=over<.02;
   if(over<7.&&uLite<.5){ for(int i=0;i<${NL};i++){ vec3 lp=uL[i].xyz; float R=uL[i].w; if(!under) lp.y=2.*uWater-lp.y; vec3 d=lp-vWP; float r2=dot(d,d); if(r2>R*R) continue; float k=pow(1.-r2/(R*R),2.)/(r2+2.)*max(0.,dot(NG,d)*inversesqrt(r2)); if(k<=0.) continue; vec3 c=uLC[i]*k; float q=c.r+c.g; cs+=c; hit+=q*(under?vWP.xz:vWP.xz+d.xz*clamp((vWP.y-uWater)/max(vWP.y-lp.y,.01),0.,1.)); ws+=q; }
   if(ws>1e-5){ hit/=ws; float a=nq(hit*.075+vec2(uTime*.011,-uTime*.008),.075).g, b=nq(hit*.083-vec2(uTime*.009,uTime*.012)+.37,.083).g; float c1=pow(clamp(1.-abs(a-b)*7.,0.,1.),5.); a=nq(hit*.17-vec2(uTime*.017,0.),.17).g; b=nq(hit*.15+vec2(0.,uTime*.019)+.6,.15).g; float c2=pow(clamp(1.-abs(a-b)*6.,0.,1.),4.); float ca=c1*1.5+c2*.7; gEm+=A*cs*ca*uDbg.y*(under?1.1*exp(over*.9):.85*exp(-max(over,0.)*.32)); } }
-  if(under){ float m=pow(clamp(1.-abs(nq(vWP.xz*.09+uTime*.01,.09).g-nq(vWP.xz*.08-uTime*.008,.08).g)*7.,0.,1.),4.); gEm+=A*uMoonCol*m*.5*exp(over*1.2); A*=exp(vec3(1.5,.75,.95)*over); }
+  if(under){ float m=pow(clamp(1.-abs(nq(vWP.xz*.09+uTime*.01,.09).g-nq(vWP.xz*.08-uTime*.008,.08).g)*7.,0.,1.),4.); gEm+=A*uMoonCol*m*.5*exp(over*1.2); A*=exp(vec3(.85,.34,.30)*over); }
 }
 if(kind>4.5&&kind<5.5) gEm+=tint*2.4*(1.-uDawn*.9);
 float far_=smoothstep(.05,.18,max(length(px_),length(py_))); gRough=mix(gRough,max(gRough,.62),far_); // far off one pixel holds many seams and dents, so metal and glass shine dully there. Kept smooth, they flash as the boat moves
@@ -132,10 +132,14 @@ gN=normalize(TB*tn); if(uDbg.z<.5) gAO=1.; diffuseColor.rgb=A;`)
 }
 /** Ground: grass and leaf litter, a pale gravel and mud shore, pebbles at the waterline, cobbles on the deep street bed. It fills half the screen, so each point reads only the layers it shows. aW.x = canal distance. */
 export function groundMaterial() {
-  return new THREE.ShaderMaterial({ uniforms: { ...U } as any, vertexShader: `attribute vec4 aM; attribute vec2 aW; flat varying vec2 vL; varying float vD; varying vec3 vP,vN; void main(){ vL=aM.xy; vD=aW.x; vP=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, fragmentShader: `precision highp sampler2DArray; precision highp sampler2DShadow; uniform sampler2DArray uAlb,uNrm,uArm; uniform sampler2DShadow tSh; uniform mat4 uSM; ${COMMON} ${BOATSH}
-flat varying vec2 vL; varying float vD; varying vec3 vP,vN; vec2 gx,gy;
+  return new THREE.ShaderMaterial({ uniforms: { ...U } as any, vertexShader: `attribute vec4 aM; attribute vec2 aW; flat varying vec2 vL; varying float vD; varying vec3 vQ,vN; void main(){ vL=aM.xy; vD=aW.x; vQ=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, fragmentShader: `precision highp sampler2DArray; precision highp sampler2DShadow; uniform sampler2DArray uAlb,uNrm,uArm; uniform sampler2DShadow tSh; uniform mat4 uSM; ${COMMON} ${BOATSH}
+uniform sampler2D tWave,tWv,tCaus; uniform vec3 uWv; flat varying vec2 vL; varying float vD; varying vec3 vQ,vN; vec2 gx,gy; vec3 vP;
 void lay(float l,float s,out vec3 a,out vec3 n,out vec3 r){ vec3 u=vec3(vP.xz*s,l); vec2 x=gx*s,y=gy*s; a=textureGrad(uAlb,u,x,y).rgb; n=textureGrad(uNrm,u,x,y).xyz*2.-1.; r=textureGrad(uArm,u,x,y).rgb; }
-void main(){ gx=dFdx(vP.xz); gy=dFdy(vP.xz); vec3 N0=normalize(vN), V=cameraPosition-vP; float dist=length(V); V/=dist; vec4 nz=texture2D(uNoise,vP.xz*.045), nf=texture2D(uNoise,vP.xz*.21); float over=vP.y-uWater;
+void main(){ vP=vQ; gx=dFdx(vQ.xz); gy=dFdy(vQ.xz); vec3 N0=normalize(vN), V=cameraPosition-vQ; float dist=length(V); V/=dist; float over=vQ.y-uWater;
+ if(over<-.02&&dist<45.){ // under water the look bends at the surface, by its slope there: the bed sways and seems shallower than it is. Slopes as in waterMaterial
+  vec2 s=vQ.xz-V.xz*over/max(V.y,.12), g=((textureLod(tWave,s*.215*vec2(1.)+uTime*vec2(.021,-.017),1.).rg-.5)*.24+(textureLod(tWave,s*.61+uTime*vec2(.047,-.031),1.).rg-.5)*.18)*.55; vec2 w=(s-uWv.xy)/uWv.z, e=vec2(1.5/320.,0.); if(max(abs(w.x-.5),abs(w.y-.5))<.47) g+=vec2(textureLod(tWv,w+e,0.).r-textureLod(tWv,w-e,0.).r,textureLod(tWv,w+e.yx,0.).r-textureLod(tWv,w-e.yx,0.).r)*4.; g=clamp(g,-.5,.5);
+  vP.xz=s+(V.xz*.752+g*.30)/sqrt(1.-(1.-V.y*V.y)*.565)*over; }
+ vec4 nz=texture2D(uNoise,vP.xz*.045), nf=texture2D(uNoise,vP.xz*.21);
  float sd=vD+(nf.g-.5)*1.1+(nz.g-.5)*.9, sh0=smoothstep(-2.3,-.7,sd), stones=smoothstep(-.55,.25,sd), lit=smoothstep(.54,.70,nz.a+(nf.r-.5)*.35)*.8; vec3 A=vec3(.2),An=vec3(0.,0.,1.),Ar=vec3(1.,.9,0.), Uc=vec3(.1),Un=vec3(0.,0.,1.),Ur=vec3(1.,.9,0.), a,n,r;
  if(sh0<.999&&stones<.999){ lay(vL.y,vL.y>14.?.3:.55,Uc,Un,Ur); Uc*=vec3(1.85,2.35,1.35); if(lit>.002){ lay(15.,.3,a,n,r); Uc=mix(Uc,a*1.05,lit); Un=mix(Un,n,lit); Ur=mix(Ur,r,lit); } }
  float shore=sh0; if(sh0>.001&&stones<.999){ lay(vL.x,.24,A,An,Ar); A*=1.3; shore=smoothstep(.25,.75,sh0+(dot(A,vec3(.33))-dot(Uc,vec3(.33)))*.8); }
@@ -144,10 +148,11 @@ void main(){ gx=dFdx(vP.xz); gy=dFdy(vP.xz); vec3 N0=normalize(vN), V=cameraPosi
  float wet=smoothstep(.17,.03,over+(nf.g-.5)*.10)*.85, pud=smoothstep(.60,.70,nz.g+(nf.r-.5)*.25)*smoothstep(-1.2,-3.,vD)*(1.-uDawn)*.22; wet=max(wet,pud); if(uDamp>.01){ float pl=smoothstep(.62-.16*uDamp,.70-.12*uDamp,nz.g+(nf.r-.5)*.25)*smoothstep(-1.,-2.4,vD)*uDamp; wet=max(wet,max(uDamp*.58,pl*.95)); pud=max(pud,pl); } if(pud>.3) An.xy*=mix(1.,.25,smoothstep(.25,.7,pud)); A*=mix(1.,.55,wet); float ro=mix(Ar.g,.16,wet), ao=Ar.r*.8;
  vec3 N=normalize(vec3(N0.x+An.x*1.25,N0.y*max(An.z,.3),N0.z-An.y*1.25)); 
  float sh=1.; vec4 sc=uSM*vec4(vP+N0*.12+uMoonDir*.10,1.); if(all(lessThan(abs(sc.xyz-.5),vec3(.495)))) sh=(texture(tSh,vec3(sc.xy,sc.z-.0008))+texture(tSh,vec3(sc.xy+vec2(.0007,.0004),sc.z-.0008))+texture(tSh,vec3(sc.xy+vec2(-.0005,.0007),sc.z-.0008))+texture(tSh,vec3(sc.xy+vec2(-.0003,-.0008),sc.z-.0008)))*.25; sh*=boatMoon(vP);
- float e2=exp2(10.-9.*ro), F=.04+.5*pow(1.-clamp(dot(N,V),0.,1.),5.)*(1.-ro); vec3 M=uMoonCol*sh, H=normalize(V+uMoonDir), E=M*max(dot(N,uMoonDir),0.)*1.06+uAmb*(1.05+.45*N.y)*ao, Sp=M*pow(max(dot(N,H),0.),e2)*(e2+8.)*.018*wet+uAmb*F*2.2*wet; vec3 cs=vec3(0.); vec2 hit=vec2(0.); float ws=0.;
- for(int i=0;i<${NL};i++){ vec3 d=uL[i].xyz-vP; float R=uL[i].w, r2=dot(d,d); if(r2>R*R) continue; float iv=inversesqrt(r2), n0=dot(N,d)*iv; if(n0<=0.) continue; vec3 c=uLC[i]*pow(1.-r2/(R*R),2.)/(r2+.6); E+=c*n0*mix(1.,ao,.45)*1.05; if(wet>.03){ vec3 h=normalize(V+d*iv); Sp+=c*pow(max(dot(N,h),0.),e2)*(e2+8.)*.018*wet; } if(over<.02){ vec3 k=c*n0; cs+=k; float q=k.r+k.g; hit+=q*vP.xz; ws+=q; } }
- vec3 col=A*E+Sp;
- if(over<.02){ if(ws>1e-5){ hit/=ws; float p=texture2D(uNoise,hit*.075+vec2(uTime*.011,-uTime*.008)).g, q=texture2D(uNoise,hit*.083-vec2(uTime*.009,uTime*.012)+.37).g; float c1=pow(clamp(1.-abs(p-q)*7.,0.,1.),5.); p=texture2D(uNoise,hit*.17-vec2(uTime*.017,0.)).g; q=texture2D(uNoise,hit*.15+vec2(0.,uTime*.019)+.6).g; col+=A*cs*(c1*1.5+pow(clamp(1.-abs(p-q)*6.,0.,1.),4.)*.7)*1.1*exp(over*.9)*uDbg.y; } float m=pow(clamp(1.-abs(texture2D(uNoise,vP.xz*.09+uTime*.01).g-texture2D(uNoise,vP.xz*.08-uTime*.008).g)*7.,0.,1.),4.); col+=A*uMoonCol*m*.5*exp(over*1.2); col*=exp(vec3(1.5,.75,.95)*over); }
+ float e2=exp2(10.-9.*ro), F=.04+.5*pow(1.-clamp(dot(N,V),0.,1.),5.)*(1.-ro); vec3 M=uMoonCol*sh, H=normalize(V+uMoonDir), E=M*max(dot(N,uMoonDir),0.)*1.06+uAmb*(1.05+.45*N.y)*ao, Sp=M*pow(max(dot(N,H),0.),e2)*(e2+8.)*.018*wet+uAmb*F*2.2*wet, cs=vec3(0.);
+ for(int i=0;i<${NL};i++){ vec3 d=uL[i].xyz-vP; float R=uL[i].w, r2=dot(d,d); if(r2>R*R) continue; float iv=inversesqrt(r2), n0=dot(N,d)*iv; if(n0<=0.) continue; vec3 c=uLC[i]*pow(1.-r2/(R*R),2.)/(r2+.6); E+=c*n0*mix(1.,ao,.45)*1.05; if(wet>.03){ vec3 h=normalize(V+d*iv); Sp+=c*pow(max(dot(N,h),0.),e2)*(e2+8.)*.018*wet; } if(over<.02) cs+=c*n0; }
+ vec3 col=A*E+Sp*smoothstep(-.12,.0,over); // the shine of a wet stone belongs to the air, not under water
+ if(over<.02){ // the waves gather every light into a slow net on the bed. Two nets that drift apart, so it never repeats
+  vec2 u=vP.xz*.17; float ca=texture2D(tCaus,u+uTime*vec2(.0085,.0052)).r*texture2D(tCaus,u.yx*1.27+uTime*vec2(-.0071,.0090)+.37).r*8., k=smoothstep(.02,-.45,over)*uDbg.y; col+=A*(cs*max(ca*3.0-1.25,-.85)+M*max(uMoonDir.y,0.)*max(ca*1.6-.7,-.6))*k; col*=exp(vec3(.85,.34,.30)*over); }
  gl_FragColor=vec4(col,1.); }` });
 }
 /**
@@ -158,13 +163,25 @@ const RIB = `{ vec3 of=mat3(instanceMatrix)*aO, tg=normalize(mat3(instanceMatrix
 #ifdef THIN
  vL=vec4(0.,0.,.55,-(viewMatrix*vec4(ce,1.)).z); // a leaf tip has no width, but it still needs an edge
 #endif
+#ifndef THIN
+ #ifdef REED
+ float s=mix(2.3,3.5,fract(id*7.13)), k=smoothstep(s,s+2.5,dd);
+ #else
+ float s=mix(1.2,2.4,fract(id*7.13)), k=smoothstep(s,s+1.4,dd);
+ #endif
+ if(hw>1e-6){ of*=k; hw*=k; w.xyz=ce+of; } // right in front of the eye a blade or a stem grows thin and is gone. One rule for the whole plant, or a seed head would float without its stalk
+#endif
  if(hw>1e-6){ vec3 bb=cross(tg,vv); float bl=length(bb); bb=bl>.05?bb/bl:normalize(cross(vec3(0.,1.,0.),vv)); float app=tube?hw:abs(dot(of,bb));
 #ifdef THIN
  float px=uPix*dd, zz=-(viewMatrix*vec4(ce,1.)).z, q=clamp(1.-uZ.x/zz,0.,1.), sg=dot(of,bb)<0.?-1.:1.; vL.y=app/px; vL.z=.55+q*q*(3.-2.*q)*uZ.z*.6; vL.x=sg*(vL.y+vL.z); vL.w=zz; w.xyz=ce+bb*vL.x*px;
 #else
  if(app<mn){ w.xyz=ce+bb*(dot(of,bb)<0.?-1.:1.)*mn; float cv=app/mn, keep=min(1.,cv/.55), r=fract(aT.w+id*7.13); vA=cv/keep*smoothstep(keep+.06,keep-.06,r*.94+.03); }
 #endif
- } }`;
+ }
+#if defined(REED)&&!defined(THIN)
+ vA*=smoothstep(.02,.10,k); // the small bits have points without a width, and those have to go too
+#endif
+ }`;
 /** Trees, reeds and grass. Light is worked out per vertex, because thousands of overlapping leaves are too many pixels to light one by one. It is passed on as centroid: otherwise a leaf smaller than a pixel gets a value from beyond its own edge, black or far too bright, and the far trees flash. aA = sky seen through the crown, random number per spray (2 bark, 3 white bark). */
 export function foliageMaterial(o: { map?: THREE.Texture; wind: number; sss: number; reed?: boolean; float?: boolean; grass?: boolean; fade?: number[]; tint?: number[]; rib?: boolean; swap?: boolean; thin?: boolean }) {
   const def: Record<string, string> = {}; if (o.map) def.LEAF = ''; if (o.reed) def.REED = ''; if (o.float) def.FLOAT = ''; if (o.grass) def.GRASS = ''; if (o.rib) def.RIB = ''; if (o.swap) def.SWAP = ''; if (o.thin) def.THIN = ''; if (o.tint) def.TINT = `vec3(${o.tint.map(v => v.toFixed(3))})`;
@@ -221,6 +238,9 @@ void main(){ vA=1.; vec4 o_=instanceMatrix*vec4(0.,0.,0.,1.); { float d=distance
  if(bark<.5) vT=mix(vT,vec3(dot(vT,vec3(.4))),.55)*TINT;
 #endif
  vC=vT*mix(1.,.58,uDawn)*(E+S*vec3(1.05,1.2,.55)*(1.-bark)*${o.sss.toFixed(2)}*uDbg.y); vU=vec4(0.,0.,bark,dist);
+#ifdef LEAF
+ if(bark<.5) vU.z=fract(aA.y*7.7+id*5.3)*.45;
+#endif
 #ifdef THIN
  vQ=-V;
 #endif
@@ -234,16 +254,16 @@ void main(){ vA=1.; vec4 o_=instanceMatrix*vec4(0.,0.,0.,1.); { float d=distance
 #else
  al*=vK.x*(1.-vK.y);
 #endif
-#ifdef REED
- float nr=smoothstep(2.4,6.5,vU.w);
-#else
- float nr=smoothstep(1.3,4.2,vU.w);
-#endif
- al*=nr; vec3 col;
+ vec3 col;
 #ifdef LEAF
- if(vU.z>.5) col=vC; else { vec4 t=texture2D(map,vU.xy); vec2 dx=dFdx(vU.xy)*2048., dy=dFdy(vU.xy)*2048.; float mip=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))), a=t.a*(1.+mip*.24); al*=clamp((a-.42)/max(fwidth(a),.02)+.5,0.,1.); 
+ if(vU.z>.5) col=vC; else { vec2 U=vU.xy;
+#ifndef FLOAT
+ // a spray that hangs right in front of the eye draws back into its own stem, each at its own distance. Fading it out instead left a pattern of dots
+ { float s=2.3+vU.z*4.2, k=max(smoothstep(s,s+1.3,vU.w),.02); vec2 c=floor(U*4.), q=(U*4.-c-vec2(.5,.008))/k+vec2(.5,.008); if(k<.05||abs(q.x-.5)>.494||q.y>.994) al=0.; U=(c+clamp(q,.004,.996))*.25; }
+#endif
+ vec4 t=texture2D(map,U); vec2 dx=dFdx(U)*2048., dy=dFdy(U)*2048.; float mip=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))), a=t.a*(1.+mip*.24); al*=clamp((a-.42)/max(fwidth(a),.02)+.5,0.,1.); 
 #ifdef TINT
- t=texture2D(map,vU.xy,1.6*smoothstep(-.2,1.6,.5*log2(max(max(dot(dx,dx),dot(dy,dy)),1e-6))));
+ t=texture2D(map,U,1.6*smoothstep(-.2,1.6,.5*log2(max(max(dot(dx,dx),dot(dy,dy)),1e-6))));
 #endif
  col=t.rgb/max(t.a,.05)*vC; } // the mask is black or white, so filtered colour falls in step with coverage
 #else
