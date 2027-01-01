@@ -17,6 +17,15 @@ The owner asked for a list of ways to improve the shower and the picture, and pi
 | L4 Focus | Drifts to a landmark near the middle of the view after 1.4 s, if nothing hides it |
 | V1 Dashed post, striped pole | See the traps below |
 
+## After the first playtest: the lens turned down
+
+He found the blur washed out and too strong, dark canals darker because of it, and small lights flashing in the distance, also at dawn.
+
+- **The blur was too strong.** It started 15 m out. Mean brightness was the same with and without it (26 places, dry and in rain), but it took 7.5% of the fine detail, where the version before took 5%: trunks, roof edges and lit windows, which are all there is to see in a dark canal. Now it starts at 28 m, is less than half as wide, and takes about 0.6%. L2, L3 and L4 are still there but hard to notice.
+- **The flashes had three causes.** Leaves far away are smaller than a pixel, and their light, worked out at the corners, was stretched beyond the edge: single pixels turned black or far too bright for one frame. Domes of polished metal glinted in the sun and the moon. And the boost for lamps in the blur made every such pixel a bright disc.
+- **Measured** on the same frames in both versions, only things beyond 35 m, seven glides at night and five views at dawn: 19 strong flashes before, none after. Pixels with impossible colours: up to hundreds in a frame before, none after, on the calm, hard and peat night, in rain and at dawn.
+- **Speed**: no difference that stands out. The laptop was holding its speed back that evening, and runs of the same version differed by 4 ms and more.
+
 ## Kept for another pass
 
 - **V2** Ivy and willow branches dissolve in a dot pattern close to the camera. Still very visible when a branch hangs in front of the camera.
@@ -30,7 +39,7 @@ The owner asked for a list of ways to improve the shower and the picture, and pi
 - **Flicker.** 50 frames in a row, still camera: mean change 3.6 before and 3.4 after in dry weather, 5.0 and 4.9 in rain, so the same or slightly less. While the camera is still swinging, two dry runs gave 7.3 and 7.4 before, 7.4 and 7.6 after.
 - **Focus on a landmark.** Two trips of 330 m with the best bot: the focus moved once, to the castle and back, and did not hunt. It was beyond 30 m for 6% of one trip and never in the other.
 - **Start-up.** One of about twenty starts of the new build in the test browser hung before the page answered. All the others started. The cause is not known.
-- **Broken pixels.** None, on the hard night, the peat night, at dawn, in rain and with the lens off.
+- **Broken pixels.** None, on the hard night, the peat night, at dawn, in rain and with the lens off. This looked only for invalid numbers and missed negative colours, see above.
 
 ## Traps found on the way
 

@@ -68,9 +68,9 @@ One idea holds it together: **everything reads the same light and the same weath
 
 **Atmospheric perspective** (`HAZE` in `src/gfx/mat.ts`). Separate from the fog: with distance, colours lose contrast and saturation and turn blue-grey, warmer at dawn. Bright lamps resist it. Water reflections and far reeds use the same function.
 
-**Lens blur** (focus in `src/view.ts`, five passes in `src/gfx/pipeline.ts`). The boat and what is just behind it stay sharp, and the background melts into soft discs. A sharp object must not bleed into the blur behind it. The player can turn it off in G.
-- Far: `blur` gathers at half size with a pattern turned per pixel, `tidy` takes the grain out, `lens` joins it to the sharp picture along depth edges. Bright points are boosted, so a far lamp stays bright as a disc.
-- Near (closer than 2.4 m): `nmask` finds where there is anything, `nearb` spreads it over what is behind and keeps a second picture of that background.
+**Lens blur** (focus in `src/view.ts`, five passes in `src/gfx/pipeline.ts`). Everything up to about 28 m stays sharp, and only the distance softens a little. A stronger blur from 15 m on was turned down: the picture looked washed out, and dark canals lost the edges and lights that make them readable. A sharp object must not bleed into the blur behind it. The player can turn it off in G.
+- Far: `blur` gathers at half size with a pattern turned per pixel, `tidy` takes the grain out, `lens` joins it to the sharp picture along depth edges. Do not boost bright points there: it turns every glint into a flash.
+- Near (closer than 1.5 m): `nmask` finds where there is anything, `nearb` spreads it over what is behind and keeps a second picture of that background.
 - `gaze` moves the focus slowly to a landmark that is looked at for 1.4 s. Everything nearer stays sharp.
 
 **Rain** (`src/gfx/rain.ts`). One gust, `uGust`, drives all of it: the slant of the streaks and, through `squall()` in `src/gfx/mat.ts`, the density of streaks, rings, splashes and the grey veils in the fog. Something new that reacts to rain reads `rainAt` times `squall`. Drips go on for about a minute after a shower and make real ripples.
@@ -84,6 +84,7 @@ To see what one effect does, switch it in G, or set `view.pipe.on` (`ao`, `fog`,
 ## Rendering traps
 
 - **three.js is pinned to an exact version.** Materials patch its built-in shaders with `.replace('#include <…>')`. If an upgrade renames a chunk, the replace does nothing and gives no error. Check every patched material after an upgrade.
+- **Far things flash when a value is wrong for one pixel in one frame.** Two causes so far. Light worked out per vertex is stretched beyond the edge of a triangle smaller than a pixel, so pass it on as `centroid varying`. And polished metal far away glints, so `far_` in the town material makes it dull with distance. Look for negative colours too, not only for broken numbers.
 - **One broken number becomes a big black patch**, because the glow spreads it. Guard `pow`, `sqrt`, `normalize` and divisions against negative or zero input where they happen. The filter in the first glow step is only a safety net.
 - **The number of lights is fixed** (`NL` in `src/gfx/mat.ts`: a pool of lamps plus the lantern). Changing it at run time recompiles the shaders and freezes the game.
 - **Layers:** 0 is drawn everywhere, 1 only in the main view, 2 only in shadows and the reflection. Use 1 for the detailed version and 2 for its light double.

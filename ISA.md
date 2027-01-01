@@ -2,7 +2,7 @@
 task: Marshlight, a realistic browser 3D game on the real map of Carei
 slug: marshlight
 phase: climbing
-progress: 52/58
+progress: 53/59
 started: 2026-12-30
 principal_stated_goal: "Create something awesome tonight. Come up with an original idea for a 3d game that involves the city of Carei, Romania, and more specifically it's map. The game should look very realistic, using normal maps, ambient occlusion, volumetric fog, realistic light, subsurface scattering, weight maps and anything that's needed to create a realistic 3D game which is fun to play, it's engaging and appealing too. [...] Use threejs, should be able to run in a browser using my video card on my laptop. [...] Generating realistic sounds and atmospheric music should be part of the game."
 ---
@@ -94,6 +94,7 @@ Asked for by the owner from a list: seven changes to the rain, four to the lens 
 - [x] L1: blurred lamps are round discs, dark trees have no light rim, close things are soft at the edge, and the focus goes to a landmark looked at for a while (lens on and off, old and new side by side, focus logged). Evidence: rims around the willow gone; window bars 1 to 2 m away spread over the wall without holes; focus went from 15 m to 90 m in about 5 s at four landmarks and came back; no hunting on two trips of 330 m.
 - [x] V1: the lantern post and the pole are unbroken lines, also in rain and while the boat leans (stills). Evidence: both whole in moving frames in windowed Chrome, dry and in rain. A first fix held only with the boat upright.
 - [x] Anti RL: no broken numbers, no more flicker than before, and no measurable loss beyond 1 ms (whole buffers read back; frames in a row and timing against the version before). Evidence: 0 broken in six settings; flicker with a still camera the same or slightly lower, dry and in rain; .5 ms more dry, .6 ms more in rain.
+- [x] L2: the lens only softens the distance a little, and nothing far away flashes (detail with lens on and off in 48 views; flashes beyond 35 m counted on equal frames, old against new). Evidence: detail lost 7.5% before, 0.6% after; strong flashes 19 before, 0 after; no negative or invalid colours on any night, in rain or at dawn. The owner has not played it yet.
 
 ## Out of scope tonight
 Multiplayer, saves, mobile, characters other than the poler, deploy.

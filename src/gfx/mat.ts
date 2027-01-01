@@ -34,7 +34,7 @@ export function townMaterial(o: { side?: THREE.Side; fade?: THREE.Vector4; far?:
 #ifdef FADE
 uniform vec4 uFade; varying float vK;
 #endif
-attribute vec4 aM,aC; attribute vec2 aW,aUv; flat varying vec4 vM; varying vec4 vC; varying vec2 vW,vU; varying vec3 vWP,vWN;`).replace('#include <project_vertex>', `#include <project_vertex>
+attribute vec4 aM,aC; attribute vec2 aW,aUv; flat varying vec4 vM; centroid varying vec4 vC; varying vec2 vW,vU; varying vec3 vWP,vWN;`).replace('#include <project_vertex>', `#include <project_vertex>
 vec4 wp_=vec4(transformed,1.); vec3 wn_=objectNormal;
 #ifdef USE_INSTANCING
  wp_=instanceMatrix*wp_; wn_=mat3(instanceMatrix)*wn_;
@@ -48,7 +48,7 @@ precision highp sampler2DArray; uniform sampler2DArray uAlb,uNrm,uArm; ${COMMON}
 #ifdef FADE
 varying float vK;
 #endif
-flat varying vec4 vM; varying vec4 vC; varying vec2 vW,vU; varying vec3 vWP,vWN;
+flat varying vec4 vM; centroid varying vec4 vC; varying vec2 vW,vU; varying vec3 vWP,vWN;
 float gRough, gMetal; vec3 gN; float gAO; vec3 gEm; uniform float uLite; float nLod;
 // A texture read that needs derivatives makes the compiler run a branch for every pixel. Inside branches the mip level is therefore given by hand.
 vec4 nq(vec2 u,float s){ return textureLod(uNoise,u,nLod+log2(s)); }
@@ -119,13 +119,14 @@ if(uDamp>.05&&wallK>.5&&uLite<.5&&over>.1){ // rain runs down plaster and glass 
   if(under){ float m=pow(clamp(1.-abs(nq(vWP.xz*.09+uTime*.01,.09).g-nq(vWP.xz*.08-uTime*.008,.08).g)*7.,0.,1.),4.); gEm+=A*uMoonCol*m*.5*exp(over*1.2); A*=exp(vec3(1.5,.75,.95)*over); }
 }
 if(kind>4.5&&kind<5.5) gEm+=tint*2.4*(1.-uDawn*.9);
+float far_=smoothstep(.05,.18,max(length(px_),length(py_))); gRough=mix(gRough,max(gRough,.62),far_); // far off one pixel holds many seams and dents, so metal and glass shine dully there. Kept smooth, they flash as the boat moves
 gN=normalize(TB*tn); if(uDbg.z<.5) gAO=1.; diffuseColor.rgb=A;`)
       .replace('#include <lights_fragment_begin>', TOWNLIT)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gRough,.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gMetal;')
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEm;')
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gAO; reflectedLight.indirectSpecular*=gAO*gAO; reflectedLight.directDiffuse*=mix(1.,gAO,.60);');
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gAO; reflectedLight.indirectSpecular*=gAO*gAO; reflectedLight.directDiffuse*=mix(1.,gAO,.60); { vec3 cap=vec3(mix(60.,.9,far_)); reflectedLight.directSpecular=min(reflectedLight.directSpecular,cap); reflectedLight.indirectSpecular=min(reflectedLight.indirectSpecular,cap); }');
   };
   m.customProgramCacheKey = () => o.far ? 'townN' : o.fade ? 'townF' : 'town'; return m;
 }
@@ -164,7 +165,7 @@ const RIB = `{ vec3 of=mat3(instanceMatrix)*aO, tg=normalize(mat3(instanceMatrix
  if(app<mn){ w.xyz=ce+bb*(dot(of,bb)<0.?-1.:1.)*mn; float cv=app/mn, keep=min(1.,cv/.55), r=fract(aT.w+id*7.13); vA=cv/keep*smoothstep(keep+.06,keep-.06,r*.94+.03); }
 #endif
  } }`;
-/** Trees, reeds and grass. Light is worked out per vertex, because thousands of overlapping leaves are too many pixels to light one by one. aA = sky seen through the crown, random number per spray (2 bark, 3 white bark). */
+/** Trees, reeds and grass. Light is worked out per vertex, because thousands of overlapping leaves are too many pixels to light one by one. It is passed on as centroid: otherwise a leaf smaller than a pixel gets a value from beyond its own edge, black or far too bright, and the far trees flash. aA = sky seen through the crown, random number per spray (2 bark, 3 white bark). */
 export function foliageMaterial(o: { map?: THREE.Texture; wind: number; sss: number; reed?: boolean; float?: boolean; grass?: boolean; fade?: number[]; tint?: number[]; rib?: boolean; swap?: boolean; thin?: boolean }) {
   const def: Record<string, string> = {}; if (o.map) def.LEAF = ''; if (o.reed) def.REED = ''; if (o.float) def.FLOAT = ''; if (o.grass) def.GRASS = ''; if (o.rib) def.RIB = ''; if (o.swap) def.SWAP = ''; if (o.thin) def.THIN = ''; if (o.tint) def.TINT = `vec3(${o.tint.map(v => v.toFixed(3))})`;
   return new THREE.ShaderMaterial({ side: THREE.DoubleSide, ...(o.thin ? { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : { alphaToCoverage: true }), defines: def, uniforms: { ...U, ...(o.thin ? { tD: { value: null }, tF: { value: null }, tG: { value: null }, uNF: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() }, uZ: { value: new THREE.Vector3() } } : {}), map: { value: o.map ?? null }, uFade: { value: new THREE.Vector4(...(o.fade ?? [-2, -1, 1e6, 2e6])) } } as any, vertexShader: `precision highp sampler2DShadow; ${COMMON} uniform vec4 uFade; varying vec2 vK; varying float vA; uniform float uPix,uLite; uniform vec4 uBoat;
@@ -174,7 +175,7 @@ attribute vec3 aO; attribute vec4 aT;
 #ifdef THIN
 varying vec4 vL; varying vec3 vQ; uniform vec3 uZ;
 #endif
- uniform sampler2DShadow tSh; uniform mat4 uSM; ${BOATSH} varying vec3 vC; varying vec4 vU; varying vec3 vT;
+ uniform sampler2DShadow tSh; uniform mat4 uSM; ${BOATSH} centroid varying vec3 vC; varying vec4 vU; varying vec3 vT;
 #ifdef LEAF
 attribute vec2 aA;
 #else
@@ -227,7 +228,7 @@ void main(){ vA=1.; vec4 o_=instanceMatrix*vec4(0.,0.,0.,1.); { float d=distance
 #ifdef LEAF
  vU.xy=uv;
 #endif
- gl_Position=projectionMatrix*viewMatrix*w; }`, fragmentShader: `${o.thin ? `varying vec4 vL; varying vec3 vQ; uniform sampler2D tD,tF,tG; uniform vec2 uNF,uPx; uniform vec3 uAmb,uMoonCol,uMoonDir; uniform float uDawn; float lin(float d){ float z=d*2.-1.; return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x)); } ${HAZE}` : ''} varying vec3 vC,vT; varying vec4 vU; varying vec2 vK; varying float vA; uniform float uLite; uniform sampler2D map; void main(){ float di=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))), al=vA;
+ gl_Position=projectionMatrix*viewMatrix*w; }`, fragmentShader: `${o.thin ? `varying vec4 vL; varying vec3 vQ; uniform sampler2D tD,tF,tG; uniform vec2 uNF,uPx; uniform vec3 uAmb,uMoonCol,uMoonDir; uniform float uDawn; float lin(float d){ float z=d*2.-1.; return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x)); } ${HAZE}` : ''} centroid varying vec3 vC; varying vec3 vT; varying vec4 vU; varying vec2 vK; varying float vA; uniform float uLite; uniform sampler2D map; void main(){ float di=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))), al=vA;
 #ifdef SWAP
  if(di>=vK.x||di<vK.y) discard;
 #else
