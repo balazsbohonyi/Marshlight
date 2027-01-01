@@ -46,11 +46,14 @@ All from [Freesound](https://freesound.org) under [CC0 1.0](https://creativecomm
 | The dog in the boat, whining | [Whining Dog](https://freesound.org/s/462660/) | Breviceps |
 | The dog in the boat, whining | [dog whine.wav](https://freesound.org/s/505827/) | jedg |
 | Behind lit windows, piano | [Detuned_Piano_CrappyWaltz.wav](https://freesound.org/s/449750/) | RutgerMuller |
+| Behind lit windows, the radio searching for a station | [G32-20-Tuning Radio.wav](https://freesound.org/s/438504/) | craigsmith |
 | Behind lit windows, voices | [Muffled Talking](https://freesound.org/s/528615/) | PuplPndaHimwx |
 
 ## Music
 
 The tune and arrangement were written for this game (`tools/music.mjs`). The instruments are samples from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+The waltz on the radio behind the lit windows is [Waves of the Danube](https://commons.wikimedia.org/wiki/File:Ion_Ivanovici_-_Waves_of_the_Danube_(Zonophone,_1914).oga) by Ion Ivanovici (1845 to 1902), played by the Zonophone brass band in 1914. The recording is listed on Wikimedia Commons as public domain; it comes from the Russian State Archive of Sound Recordings.
 
 ## Map
 

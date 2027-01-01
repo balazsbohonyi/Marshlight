@@ -4,7 +4,7 @@ Six of eight ideas picked by the owner, plus a few requests of his own.
 
 | Request | What was built |
 |---|---|
-| People in lit streets | Shadows of people behind about a quarter of the lit windows, now and then a moving curtain, a piano or muffled voices close to a wall. All of it goes out with the lamp |
+| People in lit streets | Shadows of people behind about a quarter of the lit windows, now and then a moving curtain, a piano, muffled voices or an old radio with a waltz of 1914 close to a wall. All of it goes out with the lamp |
 | A dog aboard | A small black dog, a mudi, on a floating front door near the start. On the bow he looks and growls towards a ghost boat or fog you cannot see. No rule knows him |
 | Lost things with a story | 24 lines, four for each of the six kinds, and a shelf that fills over several nights. Old saves still load |
 | Real frogs, owl and dawn birds | CC0 recordings. No animal is synthesised any more |
