@@ -47,10 +47,10 @@ There are three nights: the first night, the hard night and the peat fire night.
 | `src/yard.ts` | The boatyard: scrap, upgrades, the shelf of found things with their lines, and the save |
 | `src/gfx/` | Materials, town, plants, boat, sky and the render pipeline |
 | `src/gfx/tower.ts`, `cathedral.ts`, `churches.ts`, `monument.ts`, `stable.ts`, `castle.ts` | One file per landmark, sharing `parts.ts` |
-| `src/gfx/rain.ts` | Showers that drift over the town: streaks, splashes and now and then lightning behind the clouds. Water, walls, clouds, sound and the drops on the picture read the same shower. It never touches the rules |
+| `src/gfx/rain.ts` | Showers that drift over the town in gusts: streaks, splashes on water, banks and the boat, drips from eaves and trees afterwards, and now and then lightning behind the clouds. Water, walls, clouds, fog, sound and the drops on the picture read the same shower. It never touches the rules |
 | `src/gfx/wisps.ts`, `src/gfx/comet.ts` | The flying ghosts and the comets |
 | `src/gfx/skiff.ts` | The boat, board by board |
-| `src/gfx/near.ts` | The small shadow maps of the boat and everyone aboard, drawn in every frame |
+| `src/gfx/near.ts` | The small shadow maps of the boat and everyone aboard, drawn in every frame, and in rain a picture of the boat from above, so that drops land on what is there |
 | `src/gfx/boatman.ts` | The boatman and his pole, made in Blender (`public/man/`): plays his strokes in step with the pushes, ducks and leans with his hands kept on the pole |
 | `src/gfx/dog.ts`, `src/gfx/catcher.ts`, `src/gfx/horses.ts`, `src/gfx/embers.ts` | The dog, the loach catcher in his boat, the smoke horses in front of the stable, and the sparks of the peat fire night |
 | `src/omens.ts` | Decides when something frightens you: figures, crows, the thing in the water. Never touches the rules. Ghost boats do, so they live in `src/sim.ts` |

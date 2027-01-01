@@ -73,6 +73,7 @@ float h1(float n){ return fract(sin(n*12.9898)*43758.5453); }`)
  if(kd==2.){ float a=vE.x*6.2832, w=a*1.+vU.x*150., st=.5+.5*sin(w*3.), fb=.5+.5*sin(w*3.+a*9.+vU.x*900.); A=vec3(.36,.27,.165)*vC.rgb*(.35+.65*sqrt(st))*(.82+.25*fb)*(.65+.6*n1.g); nx=vec2(cos(w*3.)*.75,cos(w*3.)*.5); gR=.95; gA=.5+.5*st; }
  gA*=shade; diffuseColor.rgb=A; { vec3 N0=normalize(vNormal), Tg=normalize(vTg-N0*dot(vTg,N0)), Bt=cross(N0,Tg); gN=normalize(N0+Tg*nx.x+Bt*nx.y); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gR,.08,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gM;')
+      .replace('#include <opaque_fragment>', `float px=length(fwidth(vB)); if(kd==1.){ float q=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)); outgoingLight*=min(1.,mix(30.,.34,smoothstep(.0006,.0035,px))/max(q,1e-4)); } // the iron crook stands a hand from the flame. Its lit edge is thinner than a pixel and so bright that it broke into white dashes\n#include <opaque_fragment>`)
       .replace('#include <normal_fragment_maps>', 'normal=gN;')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gA; reflectedLight.indirectSpecular*=gA*gA; reflectedLight.directDiffuse*=mix(1.,gA,.55); reflectedLight.directSpecular*=mix(1.,gA,.8);');
   }; return m;

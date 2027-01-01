@@ -8,7 +8,7 @@ Where to look first:
 - `STORY.md`: the idea, the story of the night, the history behind it, and which parts are invented. Read it before writing in-game text or adding a creature, omen or landmark.
 - `ISA.md`: goal, rules of the game, decisions, and every claim with its evidence. Read it before changing a rule or reopening a decision.
 - `docs/04-art-pass.md`: what the real lamp posts, castle, monument and statue look like. Read it before remodelling one of them.
-- `docs/05-second-playtest.md`, `docs/06-third-playtest.md`, `docs/07-fourth-round.md`: what the owner asked for, what was slow, real building sizes, measurements. Read them before work on speed, sound or a landmark.
+- `docs/05-second-playtest.md`, `docs/06-third-playtest.md`, `docs/07-fourth-round.md`, `docs/08-rain-and-lens.md`: what the owner asked for, what was slow, real building sizes, measurements. Read them before work on speed, sound or a landmark.
 
 ## Working with the owner
 
@@ -68,7 +68,12 @@ One idea holds it together: **everything reads the same light and the same weath
 
 **Atmospheric perspective** (`HAZE` in `src/gfx/mat.ts`). Separate from the fog: with distance, colours lose contrast and saturation and turn blue-grey, warmer at dawn. Bright lamps resist it. Water reflections and far reeds use the same function.
 
-**Lens blur** (`blur` and `lens` in `src/gfx/pipeline.ts`, focus in `src/view.ts`). The boat and what is just behind it stay sharp, and the background melts into soft discs. Things very close to the camera blur too. A sharp object must not bleed into the blur behind it. The player can turn it off in G.
+**Lens blur** (focus in `src/view.ts`, five passes in `src/gfx/pipeline.ts`). The boat and what is just behind it stay sharp, and the background melts into soft discs. A sharp object must not bleed into the blur behind it. The player can turn it off in G.
+- Far: `blur` gathers at half size with a pattern turned per pixel, `tidy` takes the grain out, `lens` joins it to the sharp picture along depth edges. Bright points are boosted, so a far lamp stays bright as a disc.
+- Near (closer than 2.4 m): `nmask` finds where there is anything, `nearb` spreads it over what is behind and keeps a second picture of that background.
+- `gaze` moves the focus slowly to a landmark that is looked at for 1.4 s. Everything nearer stays sharp.
+
+**Rain** (`src/gfx/rain.ts`). One gust, `uGust`, drives all of it: the slant of the streaks and, through `squall()` in `src/gfx/mat.ts`, the density of streaks, rings, splashes and the grey veils in the fog. Something new that reacts to rain reads `rainAt` times `squall`. Drips go on for about a minute after a shower and make real ripples.
 
 **Sky.** Ray-marched clouds are drawn a few rows per frame into a dome texture and hide the moon and stars properly.
 
@@ -83,11 +88,12 @@ To see what one effect does, switch it in G, or set `view.pipe.on` (`ao`, `fog`,
 - **The number of lights is fixed** (`NL` in `src/gfx/mat.ts`: a pool of lamps plus the lantern). Changing it at run time recompiles the shaders and freezes the game.
 - **Layers:** 0 is drawn everywhere, 1 only in the main view, 2 only in shadows and the reflection. Use 1 for the detailed version and 2 for its light double.
 - **Order of a frame:** scene, ambient occlusion, fog, lens blur, then thin plants, smoke, flying ghosts and rain on top, then glow and grading. Whatever is drawn after the fog must add its own fog. The lantern's glow sits in the first metres, so read the separate 12 m fog picture, as the thin plants do.
+- **Half-size pictures and thin things.** Fog and occlusion are half size. Read depth at the exact pixel they were made from, and blend only neighbours at the same distance, or a pole takes the fog of the far bank and breaks into stripes.
 - **Nothing thinner than a pixel.** Widen it to a pixel and lower its opacity instead (`uPix`), or it flickers.
 - **Texture reads inside a shader branch** need the mip level given by hand. Otherwise the compiler runs the branch for every pixel.
 - **Plants are instanced and lit per vertex.** Lighting them per pixel cost more than the rest of the scene.
 - **Reflections and shadows update on alternate frames**, so a one-frame check can show an old one. The lantern's shadow map turns with the boat (`holdShadow` and `aimShadow` in `src/gfx/boat.ts`); without that the bow flickers and the shadow's edges crawl over the hull.
-- **What moves with the boat is not in the big shadow maps.** The moon's map is redrawn on every fourth frame only, so a moving thing in it jumps. The boat, the man and the dog aboard have two small maps of their own, drawn in every frame (`src/gfx/near.ts`). Anything the moon lights has to multiply its shadow with `boatMoon` from `BOATSH` in `src/gfx/mat.ts`, or the boat throws no shadow on it. Water and ground read a blurred outline with one sample; twelve samples cost 2 ms.
+- **What moves with the boat is not in the big shadow maps.** The moon's map is redrawn on every fourth frame only, so a moving thing in it jumps. The boat, the man and the dog aboard have two small maps of their own, drawn in every frame (`src/gfx/near.ts`). A third, from above, is drawn only in rain and tells the splashes how high the boat and the man are. Anything the moon lights has to multiply its shadow with `boatMoon` from `BOATSH` in `src/gfx/mat.ts`, or the boat throws no shadow on it. Water and ground read a blurred outline with one sample; twelve samples cost 2 ms.
 
 ## Checking a change
 
