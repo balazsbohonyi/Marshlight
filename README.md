@@ -28,7 +28,7 @@ Open the address it prints, in Chrome or Edge. `npm run build` makes a static co
 - **T** gives the loach catcher 1 scrap for 20 oil. He sits by his fire at the end of one of the canals, a fish on the map, and has four cans a night.
 - Green flying ghosts lead to oil or lost things, orange ones to a ghost boat. Late in the night some green ones lie.
 - Fish lost things out of the dark canals. At the end of the night they buy a better lantern, pole or hull. Each one also has something to tell and goes on a shelf that fills over several nights. All of it is kept in this browser.
-- A dog is stranded on a floating door in a dark street near the start. Pole up to him and he comes aboard. He growls towards ghost boats and fog you cannot see yet.
+- A dog is stranded on a floating door in a dark street near the start, a dog's head on the map until he is aboard. Pole up to him and he comes aboard. He growls towards ghost boats and fog you cannot see yet.
 - The amber diamond on both maps is the next lamp. On the small one it slides along the edge to show the way.
 - **Q** snuffs a lamp, which baits the fog. **B** rings the bells of a lit church.
 - **H** help, **Tab** map, **P** pause, **M** sound, **G** settings and live rule tuning (lens blur, distance haze, reflections, music volume, loud frights and crows can be changed there), **F** frame rate.

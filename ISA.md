@@ -24,7 +24,7 @@ A playable night in the flooded centre of Carei, on its real street network, tha
 - **Fog:** picks a target, sounds a horn 20 s ahead (28), travels along streets, drains a lamp in 15 s (26), longer on a loop. A raised lantern drives it off. In the last stand one bank always goes for the tower and drains it in 20 s (25).
 - **Landmark powers:** bells at the churches and the cathedral clear 160 m; the synagogue is a second root that never goes out; the Soldier Monument halves draining; Saint Florian halves the cost of lighting; the 1810 plane tree protects the park lamps; with the stable linked the horn sounds 5 s earlier. The stable is not needed to win.
 - **Loach catcher:** moored at the end of one canal, on the map from the start. 1 scrap buys 20 oil, four times a night.
-- **Dog:** stranded in a dark street near the start. Aboard, he looks and growls towards a ghost boat within 60 m or fog within 85 m that you cannot see. He changes no rule.
+- **Dog:** stranded in a dark street near the start, on both maps until he is aboard. Aboard, he looks and growls towards a ghost boat within 60 m or fog within 85 m that you cannot see. He changes no rule.
 - **Peat fire night:** a third night, never offered first. Smoke instead of fog: sooner, more often, faster, two at a time later, but a raised lantern breaks it in .45 s. Three ghost boats that see farther. No rain. Landmarks stay won.
 - All numbers live in `T`, `CALM` and `PEAT` in src/sim.ts and can be changed live with G.
 
