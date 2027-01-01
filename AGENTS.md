@@ -54,7 +54,7 @@ One idea holds it together: **everything reads the same light and the same weath
 - Close up, fine grain and scratches fade in, so nothing looks like plastic. Windows are set back with parallax and wake with the light grid.
 - The ground, plants and water have their own cheaper shaders. The boat has its own scans in `public/boat/`. The boatman is a glTF model from Blender (`public/man/`) with standard materials; `src/gfx/boatman.ts` adds rain and a soft edge light from `U`. Leaves let some light through (subsurface scattering).
 
-**Light.** The moon, or the sun at dawn, casts one shadow map that follows the boat. The lantern casts its own shadows. The nearest lamps come from a fixed pool. Two HDR skies, with the clouds in front, are turned into environment maps that light and reflect in every PBR surface. Occlusion comes twice: baked into the models, and screen-space at two sizes for corners and whole walls.
+**Light.** The moon, or the sun at dawn, casts one shadow map that follows the boat. The lantern casts its own shadows. The boat and the man in it have small maps of their own. The nearest lamps come from a fixed pool. Two HDR skies, with the clouds in front, are turned into environment maps that light and reflect in every PBR surface. Occlusion comes twice: baked into the models, and screen-space at two sizes for corners and whole walls.
 
 **Planar reflections** (`render` in `src/gfx/pipeline.ts`, `src/gfx/water.ts`).
 - The town is drawn again from a camera mirrored below the water, at half size, and cut off at the water line.
@@ -86,7 +86,8 @@ To see what one effect does, switch it in G, or set `view.pipe.on` (`ao`, `fog`,
 - **Nothing thinner than a pixel.** Widen it to a pixel and lower its opacity instead (`uPix`), or it flickers.
 - **Texture reads inside a shader branch** need the mip level given by hand. Otherwise the compiler runs the branch for every pixel.
 - **Plants are instanced and lit per vertex.** Lighting them per pixel cost more than the rest of the scene.
-- **Reflections and shadows update on alternate frames**, so a one-frame check can show an old one. In between, `View.draw` moves and turns the lantern's shadow with the boat; without that the bow flickers while it moves.
+- **Reflections and shadows update on alternate frames**, so a one-frame check can show an old one. The lantern's shadow map turns with the boat (`holdShadow` and `aimShadow` in `src/gfx/boat.ts`); without that the bow flickers and the shadow's edges crawl over the hull.
+- **What moves with the boat is not in the big shadow maps.** The moon's map is redrawn on every fourth frame only, so a moving thing in it jumps. The boat, the man and the dog aboard have two small maps of their own, drawn in every frame (`src/gfx/near.ts`). Anything the moon lights has to multiply its shadow with `boatMoon` from `BOATSH` in `src/gfx/mat.ts`, or the boat throws no shadow on it. Water and ground read a blurred outline with one sample; twelve samples cost 2 ms.
 
 ## Checking a change
 

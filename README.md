@@ -50,6 +50,7 @@ There are three nights: the first night, the hard night and the peat fire night.
 | `src/gfx/rain.ts` | Showers that drift over the town: streaks, splashes and now and then lightning behind the clouds. Water, walls, clouds, sound and the drops on the picture read the same shower. It never touches the rules |
 | `src/gfx/wisps.ts`, `src/gfx/comet.ts` | The flying ghosts and the comets |
 | `src/gfx/skiff.ts` | The boat, board by board |
+| `src/gfx/near.ts` | The small shadow maps of the boat and everyone aboard, drawn in every frame |
 | `src/gfx/boatman.ts` | The boatman and his pole, made in Blender (`public/man/`): plays his strokes in step with the pushes, ducks and leans with his hands kept on the pole |
 | `src/gfx/dog.ts`, `src/gfx/catcher.ts`, `src/gfx/horses.ts`, `src/gfx/embers.ts` | The dog, the loach catcher in his boat, the smoke horses in front of the stable, and the sparks of the peat fire night |
 | `src/omens.ts` | Decides when something frightens you: figures, crows, the thing in the water. Never touches the rules. Ghost boats do, so they live in `src/sim.ts` |

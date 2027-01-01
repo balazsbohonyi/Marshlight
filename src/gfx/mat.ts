@@ -4,16 +4,24 @@ export const U: Record<string, THREE.IUniform> = {
   uTime: { value: 0 }, uWater: { value: 0 }, uDawn: { value: 0 }, uAlb: { value: null }, uNrm: { value: null }, uArm: { value: null }, uNoise: { value: null }, uN3: { value: null }, uLit: { value: null }, uSdf: { value: null },
   uGrid: { value: new THREE.Vector3() }, uSGrid: { value: new THREE.Vector3() }, uL: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -99, 0, 1)) }, uLC: { value: Array.from({ length: NL }, () => new THREE.Vector3()) },
   uMoonDir: { value: new THREE.Vector3(.4, .6, .3).normalize() }, uMoonCol: { value: new THREE.Vector3(.3, .4, .6) }, uDbg: { value: new THREE.Vector4(1, 1, 1, 1) }, uBoat: { value: new THREE.Vector4() },
-  tCA: { value: null }, tCB: { value: null }, tSkN: { value: null }, tSkD: { value: null }, uCMix: { value: 0 }, uVeil: { value: 1 }, tWv: { value: null }, uWv: { value: new THREE.Vector3(1e6, 1e6, 1) }, uHullInv: { value: new THREE.Matrix4() }, tSh: { value: null }, uSM: { value: new THREE.Matrix4() }, uAmb: { value: new THREE.Vector3(.06, .08, .11) }, uLite: { value: 0 }, uPix: { value: .0015 }, uRain: { value: new THREE.Vector4(0, 0, 1, 0) }, uDamp: { value: 0 }, uOver: { value: 0 }, /** 1 while the peat burns: red horizon, brown smoke */ uPeat: { value: 0 }, /** lightning behind the clouds: direction and strength */ uBolt: { value: new THREE.Vector4(0, 1, 0, 0) }, uCom: { value: new THREE.Vector4(0, 1, 0, 0) }, uComT: { value: new THREE.Vector4(1, 0, 0, .3) }, uMoonSky: { value: new THREE.Vector3(.37, .46, .62) },
+  tCA: { value: null }, tCB: { value: null }, tSkN: { value: null }, tSkD: { value: null }, uCMix: { value: 0 }, uVeil: { value: 1 }, tWv: { value: null }, uWv: { value: new THREE.Vector3(1e6, 1e6, 1) }, uHullInv: { value: new THREE.Matrix4() }, /** the small shadow maps of near.ts: the boat against the moon, the man against the lantern, and where the lantern is */ tBm: { value: null }, tBc: { value: null }, uBm: { value: new THREE.Matrix4() }, tBl: { value: null }, uBl: { value: new THREE.Matrix4() }, uBp: { value: new THREE.Vector3() }, tSh: { value: null }, uSM: { value: new THREE.Matrix4() }, uAmb: { value: new THREE.Vector3(.06, .08, .11) }, uLite: { value: 0 }, uPix: { value: .0015 }, uRain: { value: new THREE.Vector4(0, 0, 1, 0) }, uDamp: { value: 0 }, uOver: { value: 0 }, /** 1 while the peat burns: red horizon, brown smoke */ uPeat: { value: 0 }, /** lightning behind the clouds: direction and strength */ uBolt: { value: new THREE.Vector4(0, 1, 0, 0) }, uCom: { value: new THREE.Vector4(0, 1, 0, 0) }, uComT: { value: new THREE.Vector4(1, 0, 0, .3) }, uMoonSky: { value: new THREE.Vector3(.37, .46, .62) },
 };
 /** The shower: middle, radius, strength. rainAt gives how hard it rains at a place, 0 to 1. */
 export const RAIN = 'uniform vec4 uRain; float rainAt(vec2 p){ return uRain.w*(1.-smoothstep(.55,1.,length(p-uRain.xy)/uRain.z)); }';
 /** Air between the eye and far things: they lose colour and contrast and turn blue-grey. l is metres, mu how far the view points at the light. */
 export const HAZE = 'vec3 haze(vec3 c,float l,float mu,vec3 amb,vec3 sun,float dawn,float k){ float h=1.-exp(-pow(l*k*mix(.0036,.0046,dawn),1.25)), lu=dot(c,vec3(.2126,.7152,.0722)); h*=1.-.75*smoothstep(.45,2.5,lu); vec3 air=amb*mix(vec3(.50,.54,.56),vec3(.60,.76,.98),dawn)+sun*pow(max(mu,0.),5.)*mix(.05,.16,dawn); return mix(mix(c,vec3(lu),.60*h),air,.62*h); }';
+/** Moonlight behind the boat: its outline seen from the moon, blurred by reading a small mip level. One read, because water, ground, walls and fog all ask in every pixel. They lie behind the boat, so no depth is compared; a sharp edge would also let the pole draw a hard line across the canal. */
+export const BOATSH = 'uniform sampler2D tBc; uniform mat4 uBm; float boatMoon(vec3 p){ vec3 c=(uBm*vec4(p,1.)).xyz; vec2 d=abs(c.xy-.5); return 1.-textureLod(tBc,c.xy,3.3).a*smoothstep(.40,.55,c.z)*step(max(d.x,d.y),.48); }';
+/** Aboard the shadow is exact: is anything in the boat between this place and the moon? */
+const ABOARDSH = 'precision highp sampler2DShadow; uniform sampler2DShadow tBm; uniform mat4 uBm; float boatMoon(vec3 p){ vec3 c=(uBm*vec4(p,1.)).xyz; c.z=min(c.z-.0008,.9999); float s=0.; for(int i=0;i<5;i++){ float a=float(i)*2.39996, l=.0034*sqrt((float(i)+.5)*.2); s+=textureLod(tBm,c+vec3(cos(a)*l,sin(a)*l,.0),0.); } return s*.2; }';
+/** The same for the man and the lantern. */
+const MANSH = 'precision highp sampler2DShadow; uniform sampler2DShadow tBl; uniform mat4 uBl; uniform vec3 uBp; float manLamp(vec3 p){ vec4 q=uBl*vec4(p,1.); if(q.w<.5) return 1.; vec3 c=q.xyz/q.w; if(c.z<0.||abs(c.x-.5)>.497||abs(c.y-.5)>.497) return 1.; c.z=min(c.z,.9999); const float e=.0016; return (textureLod(tBl,c,0.)*2.+textureLod(tBl,c+vec3(e,e*.4,0.),0.)+textureLod(tBl,c+vec3(-e*.4,e,0.),0.)+textureLod(tBl,c+vec3(-e,-e*.4,0.),0.)+textureLod(tBl,c+vec3(e*.4,-e,0.),0.))/6.; }';
+/** Adds both to the lights of a standard material. If three.js renames something here it has to fail loudly, or the boat loses its shadows unnoticed. */
+function nearShadows(chunk: string, P: string, N: string) { for (const [a, b] of [['getShadow( directionalShadowMap', `boatMoon(${P}+normalize(${N})*.012)*`], ['getPointShadow( pointShadowMap', `manLamp(${P}+normalize(${N})*.012+normalize(uBp-${P})*.02)*`]]) { if (!chunk.includes(a)) throw new Error('three.js changed: no ' + a); chunk = chunk.replace(a, b + a); } return chunk; }
 const COMMON = /* glsl */`
 uniform float uTime,uWater,uDawn,uDamp; uniform sampler2D uNoise,uLit; uniform vec3 uGrid; uniform vec4 uL[${NL}]; uniform vec3 uLC[${NL}]; uniform vec3 uMoonDir,uMoonCol; uniform vec3 uAmb; uniform vec4 uDbg;`;
 /** three.js works out the full light of every lamp for every pixel. Lamps out of reach add nothing, so skip them. */
-const NEARLIT = THREE.ShaderChunk.lights_fragment_begin.replace(/(\n\s*)RE_Direct\(/g, '$1if ( directLight.visible ) RE_Direct(');
+const NEARLIT = THREE.ShaderChunk.lights_fragment_begin.replace(/(\n\s*)RE_Direct\(/g, '$1if ( directLight.visible ) RE_Direct('), TOWNLIT = nearShadows(NEARLIT, 'vWP', 'vWN');
 /** One material for walls, roofs, ground, wood and stone. aM = layer A, layer B, kind, seed. aC = tint, baked occlusion. aW = window cells or canal distance. */
 export function townMaterial(o: { side?: THREE.Side; fade?: THREE.Vector4; far?: [number, number] } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: o.side ?? THREE.FrontSide });
@@ -34,7 +42,7 @@ vec4 wp_=vec4(transformed,1.); vec3 wn_=objectNormal;
 #endif
 vWP=(modelMatrix*wp_).xyz; vWN=normalize(mat3(modelMatrix)*wn_); vM=aM; vC=aC; vW=aW; vU=aUv;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray; uniform sampler2DArray uAlb,uNrm,uArm; ${COMMON}
+precision highp sampler2DArray; uniform sampler2DArray uAlb,uNrm,uArm; ${COMMON} ${BOATSH} ${MANSH}
 #ifdef FADE
 varying float vK;
 #endif
@@ -107,7 +115,7 @@ if(kind>.5&&kind<1.5||kind>2.5&&kind<3.5){ // windows: glass set back in the wal
 }
 if(kind>4.5&&kind<5.5) gEm+=tint*2.4*(1.-uDawn*.9);
 gN=normalize(TB*tn); if(uDbg.z<.5) gAO=1.; diffuseColor.rgb=A;`)
-      .replace('#include <lights_fragment_begin>', NEARLIT)
+      .replace('#include <lights_fragment_begin>', TOWNLIT)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gRough,.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gMetal;')
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
@@ -118,7 +126,7 @@ gN=normalize(TB*tn); if(uDbg.z<.5) gAO=1.; diffuseColor.rgb=A;`)
 }
 /** Ground: grass and leaf litter, a pale gravel and mud shore, pebbles at the waterline, cobbles on the deep street bed. It fills half the screen, so each point reads only the layers it shows. aW.x = canal distance. */
 export function groundMaterial() {
-  return new THREE.ShaderMaterial({ uniforms: { ...U } as any, vertexShader: `attribute vec4 aM; attribute vec2 aW; flat varying vec2 vL; varying float vD; varying vec3 vP,vN; void main(){ vL=aM.xy; vD=aW.x; vP=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, fragmentShader: `precision highp sampler2DArray; precision highp sampler2DShadow; uniform sampler2DArray uAlb,uNrm,uArm; uniform sampler2DShadow tSh; uniform mat4 uSM; ${COMMON}
+  return new THREE.ShaderMaterial({ uniforms: { ...U } as any, vertexShader: `attribute vec4 aM; attribute vec2 aW; flat varying vec2 vL; varying float vD; varying vec3 vP,vN; void main(){ vL=aM.xy; vD=aW.x; vP=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, fragmentShader: `precision highp sampler2DArray; precision highp sampler2DShadow; uniform sampler2DArray uAlb,uNrm,uArm; uniform sampler2DShadow tSh; uniform mat4 uSM; ${COMMON} ${BOATSH}
 flat varying vec2 vL; varying float vD; varying vec3 vP,vN; vec2 gx,gy;
 void lay(float l,float s,out vec3 a,out vec3 n,out vec3 r){ vec3 u=vec3(vP.xz*s,l); vec2 x=gx*s,y=gy*s; a=textureGrad(uAlb,u,x,y).rgb; n=textureGrad(uNrm,u,x,y).xyz*2.-1.; r=textureGrad(uArm,u,x,y).rgb; }
 void main(){ gx=dFdx(vP.xz); gy=dFdy(vP.xz); vec3 N0=normalize(vN), V=cameraPosition-vP; float dist=length(V); V/=dist; vec4 nz=texture2D(uNoise,vP.xz*.045), nf=texture2D(uNoise,vP.xz*.21); float over=vP.y-uWater;
@@ -129,7 +137,7 @@ void main(){ gx=dFdx(vP.xz); gy=dFdy(vP.xz); vec3 N0=normalize(vN), V=cameraPosi
  if(stones>.001){ float X=sd>.9?8.:14.; lay(X,X>10.?.55:.36,a,n,r); stones=smoothstep(.35,.65,stones+(dot(a,vec3(.33))-.3)*.5); A=mix(A,a*(X>10.?mix(vec3(.80,.92,.88),vec3(1.1,1.12,1.02),nf.g):vec3(.8)),stones); An=mix(An,n*vec3(1.4,1.4,1.),stones); Ar=mix(Ar,r,stones); } A*=.80+.45*nz.b*nf.a+.15*nz.r;
  float wet=smoothstep(.17,.03,over+(nf.g-.5)*.10)*.85, pud=smoothstep(.60,.70,nz.g+(nf.r-.5)*.25)*smoothstep(-1.2,-3.,vD)*(1.-uDawn)*.22; wet=max(wet,pud); if(uDamp>.01){ float pl=smoothstep(.62-.16*uDamp,.70-.12*uDamp,nz.g+(nf.r-.5)*.25)*smoothstep(-1.,-2.4,vD)*uDamp; wet=max(wet,max(uDamp*.58,pl*.95)); pud=max(pud,pl); } if(pud>.3) An.xy*=mix(1.,.25,smoothstep(.25,.7,pud)); A*=mix(1.,.55,wet); float ro=mix(Ar.g,.16,wet), ao=Ar.r*.8;
  vec3 N=normalize(vec3(N0.x+An.x*1.25,N0.y*max(An.z,.3),N0.z-An.y*1.25)); 
- float sh=1.; vec4 sc=uSM*vec4(vP+N0*.12+uMoonDir*.10,1.); if(all(lessThan(abs(sc.xyz-.5),vec3(.495)))) sh=(texture(tSh,vec3(sc.xy,sc.z-.0008))+texture(tSh,vec3(sc.xy+vec2(.0007,.0004),sc.z-.0008))+texture(tSh,vec3(sc.xy+vec2(-.0005,.0007),sc.z-.0008))+texture(tSh,vec3(sc.xy+vec2(-.0003,-.0008),sc.z-.0008)))*.25;
+ float sh=1.; vec4 sc=uSM*vec4(vP+N0*.12+uMoonDir*.10,1.); if(all(lessThan(abs(sc.xyz-.5),vec3(.495)))) sh=(texture(tSh,vec3(sc.xy,sc.z-.0008))+texture(tSh,vec3(sc.xy+vec2(.0007,.0004),sc.z-.0008))+texture(tSh,vec3(sc.xy+vec2(-.0005,.0007),sc.z-.0008))+texture(tSh,vec3(sc.xy+vec2(-.0003,-.0008),sc.z-.0008)))*.25; sh*=boatMoon(vP);
  float e2=exp2(10.-9.*ro), F=.04+.5*pow(1.-clamp(dot(N,V),0.,1.),5.)*(1.-ro); vec3 M=uMoonCol*sh, H=normalize(V+uMoonDir), E=M*max(dot(N,uMoonDir),0.)*1.06+uAmb*(1.05+.45*N.y)*ao, Sp=M*pow(max(dot(N,H),0.),e2)*(e2+8.)*.018*wet+uAmb*F*2.2*wet; vec3 cs=vec3(0.); vec2 hit=vec2(0.); float ws=0.;
  for(int i=0;i<${NL};i++){ vec3 d=uL[i].xyz-vP; float R=uL[i].w, r2=dot(d,d); if(r2>R*R) continue; float iv=inversesqrt(r2), n0=dot(N,d)*iv; if(n0<=0.) continue; vec3 c=uLC[i]*pow(1.-r2/(R*R),2.)/(r2+.6); E+=c*n0*mix(1.,ao,.45)*1.05; if(wet>.03){ vec3 h=normalize(V+d*iv); Sp+=c*pow(max(dot(N,h),0.),e2)*(e2+8.)*.018*wet; } if(over<.02){ vec3 k=c*n0; cs+=k; float q=k.r+k.g; hit+=q*vP.xz; ws+=q; } }
  vec3 col=A*E+Sp;
@@ -161,7 +169,7 @@ attribute vec3 aO; attribute vec4 aT;
 #ifdef THIN
 varying vec4 vL; varying vec3 vQ; uniform vec3 uZ;
 #endif
- uniform sampler2DShadow tSh; uniform mat4 uSM; varying vec3 vC; varying vec4 vU; varying vec3 vT;
+ uniform sampler2DShadow tSh; uniform mat4 uSM; ${BOATSH} varying vec3 vC; varying vec4 vU; varying vec3 vT;
 #ifdef LEAF
 attribute vec2 aA;
 #else
@@ -197,7 +205,7 @@ void main(){ vA=1.; vec4 o_=instanceMatrix*vec4(0.,0.,0.,1.); { float d=distance
  vT=color*2.*(.8+.4*id);
 #endif
  for(int i=0;i<${NL};i++){ vec3 q=uL[i].xyz-P; float r2=dot(q,q), R=uL[i].w; if(r2>R*R) continue; vec3 l=q*inversesqrt(r2+.01); float at=pow(1.-r2/(R*R),2.)/(r2+1.); float n=dot(N,l), oc=mix(sky,1.,.35); E+=uLC[i]*at*clamp((n+.45)/1.45,0.,1.)*oc; S+=uLC[i]*at*(pow(clamp(dot(V,-normalize(l+N*.25)),0.,1.),2.5)*1.6+clamp((.4-n)/1.4,0.,1.)*.45)*oc; }
- float mn=dot(N,uMoonDir), mb=pow(clamp(dot(V,-uMoonDir),0.,1.),2.5), sh=mix(.35,1.,sky); { vec4 sc=uSM*vec4(P+uMoonDir*.55,1.); if(all(lessThan(abs(sc.xyz-.5),vec3(.495)))){ sh=(texture(tSh,vec3(sc.xy,sc.z-.001))+texture(tSh,vec3(sc.xy+vec2(.0016,.0011),sc.z-.001))+texture(tSh,vec3(sc.xy-vec2(.0012,.0017),sc.z-.001)))/3.; sh=mix(.10*sky,1.,sh); } }
+ float mn=dot(N,uMoonDir), mb=pow(clamp(dot(V,-uMoonDir),0.,1.),2.5), sh=mix(.35,1.,sky); { vec4 sc=uSM*vec4(P+uMoonDir*.55,1.); if(all(lessThan(abs(sc.xyz-.5),vec3(.495)))){ sh=(texture(tSh,vec3(sc.xy,sc.z-.001))+texture(tSh,vec3(sc.xy+vec2(.0016,.0011),sc.z-.001))+texture(tSh,vec3(sc.xy-vec2(.0012,.0017),sc.z-.001)))/3.*boatMoon(P); sh=mix(.10*sky,1.,sh); } }
  vec3 M=uMoonCol*sh; E+=M*clamp((mn+.30)/1.30,0.,1.)*.92+uAmb*(.80+.45*N.y)*mix(.16,1.,sky*sky); S+=M*(mb*.95+.03);
  
 #ifdef GRASS
@@ -245,4 +253,10 @@ void main(){ vA=1.; vec4 o_=instanceMatrix*vec4(0.,0.,0.,1.); { float d=distance
 #endif
  // the edge of a leaf covers part of a pixel. The reflection has one sample per pixel, so there it is all or nothing
  if(uLite>.5?al<max(.02,di):al<.02) discard; gl_FragColor=vec4(col,clamp(al+(di-.5)*.12*step(al,.98),0.,1.)); }` });
+}
+/** For the boat, the man and the dog: the same small shadow maps. */
+export function shaded(s: { uniforms: any; vertexShader: string; fragmentShader: string }) {
+  for (const k of ['tBm', 'uBm', 'tBl', 'uBl', 'uBp']) s.uniforms[k] = U[k];
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAP,vAN;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n q=instanceMatrix*q;\n#endif\n vAP=(modelMatrix*q).xyz; vAN=(vec4(transformedNormal,0.)*viewMatrix).xyz; }');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAP,vAN; ${ABOARDSH} ${MANSH}`).replace('#include <lights_fragment_begin>', nearShadows(THREE.ShaderChunk.lights_fragment_begin, 'vAP', 'vAN'));
 }

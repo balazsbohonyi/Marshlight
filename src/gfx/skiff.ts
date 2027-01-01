@@ -1,6 +1,6 @@
 // The marsh boat, built the way a boat is: overlapping planks on bent ribs, rails, floorboards, decks, benches. Every board is its own piece with its own stretch of grain.
 import * as THREE from 'three';
-import { U } from './mat';
+import { U, shaded } from './mat';
 const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z); type V = THREE.Vector3;
 const WOODS = ['Wood062', 'Wood060', 'rough_wood'];
 export type Scans = { d: THREE.DataArrayTexture; n: THREE.DataArrayTexture };
@@ -47,7 +47,7 @@ export function boatMaterial(S: Scans) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.customProgramCacheKey = () => 'skiff';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uNoise: U.uNoise, uMoonCol: U.uMoonCol, uAmb: U.uAmb, uDamp: U.uDamp, tWd: { value: S.d }, tWn: { value: S.n } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK,aE,aC; attribute vec3 aT; varying vec4 vK,vE,vC; varying vec3 vB,vTg; varying vec2 vU;').replace('#include <project_vertex>', '#include <project_vertex>\nvK=aK; vE=aE; vC=aC; vB=position; vTg=normalMatrix*aT; vU=uv;');
+    shaded(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK,aE,aC; attribute vec3 aT; varying vec4 vK,vE,vC; varying vec3 vB,vTg; varying vec2 vU;').replace('#include <project_vertex>', '#include <project_vertex>\nvK=aK; vE=aE; vC=aC; vB=position; vTg=normalMatrix*aT; vU=uv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
 varying vec4 vK,vE,vC; varying vec3 vB,vTg; varying vec2 vU; uniform sampler2D uNoise; uniform float uDamp; uniform sampler2DArray tWd,tWn; float gR,gM,gA; vec3 gN;

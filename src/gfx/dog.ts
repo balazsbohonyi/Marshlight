@@ -1,6 +1,7 @@
 // The dog: waits on a floating door in a dark street, then sits in the front of the boat and hears what you cannot see. He changes no rule.
 import * as THREE from 'three';
-import { U, NL } from './mat';
+import { U, NL, shaded } from './mat';
+import { aboard } from './near';
 import { Build, M } from './build';
 import { L } from './assets';
 import type { Sculpt } from './sculpt';
@@ -13,7 +14,7 @@ const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), wrap = (a: 
 /** Fur: the body itself, and close to the eye a few thin copies around it with most of their points left out. Every hair tip catches the same lamps, lantern and moon as the boatman's coat. */
 function fur(len: { value: number }) {
   const m = new THREE.MeshStandardMaterial({ roughness: .92, metalness: 0, vertexColors: true });
-  m.onBeforeCompile = s => { for (const k of ['uDamp', 'uL', 'uLC', 'uMoonDir', 'uMoonCol', 'uAmb']) s.uniforms[k] = U[k]; s.uniforms.uLen = len;
+  m.onBeforeCompile = s => { shaded(s); for (const k of ['uDamp', 'uL', 'uLC', 'uMoonDir', 'uMoonCol', 'uAmb']) s.uniforms[k] = U[k]; s.uniforms.uLen = len;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aO; uniform float uLen; varying float vO,vH; varying vec3 vQ;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvH=float(gl_InstanceID)/${SHELLS - 1}.; vO=aO; vQ=position; transformed+=(normal*.75+vec3(0.,-.45,-.35))*vH*uLen*step(.02,color.g);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vO,vH; varying vec3 vQ; uniform float uDamp; uniform vec3 uMoonDir,uMoonCol,uAmb; uniform vec4 uL[${NL}]; uniform vec3 uLC[${NL}];
 float hq(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }`)
@@ -26,7 +27,7 @@ float hq(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); ret
 function piece(s: Sculpt, m: THREE.Material) { const g = new THREE.BufferGeometry(), C = new Float32Array(s.n * 3), O = new Float32Array(s.n); for (let i = 0; i < s.n; i++) { C.set(COAT[s.C[i * 3 + 2]] ?? COAT[0], i * 3); O[i] = s.C[i * 3] / 255; } g.setAttribute('position', new THREE.BufferAttribute(s.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(s.N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aO', new THREE.BufferAttribute(O, 1)); g.setIndex(Array.from(s.I));
   const o = new THREE.InstancedMesh(g, m, SHELLS), I = new THREE.Matrix4(); for (let i = 0; i < SHELLS; i++) o.setMatrixAt(i, I); o.count = 1; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; return o; }
 export class Dog {
-  group = new THREE.Group(); raft = new THREE.Group(); body: THREE.InstancedMesh; head: THREE.InstancedMesh; say: (k: string, x: number, z: number) => void = () => { }; len = { value: 0 }; mode: 'raft' | 'hop' | 'boat' = 'raft'; hop = 0; yaw = 0; nod = 0; goal = [0, 0]; next = 0; whine = 0; growl = 0; /** what he has heard: metres away, and since when */ alert = 0; from = new THREE.Vector3(); turn = 0; log: string[] = [];
+  group = new THREE.Group(); raft = new THREE.Group(); body: THREE.InstancedMesh; head: THREE.InstancedMesh; say: (k: string, x: number, z: number) => void = () => { }; len = { value: 0 }; private inMaps = false; mode: 'raft' | 'hop' | 'boat' = 'raft'; hop = 0; yaw = 0; nod = 0; goal = [0, 0]; next = 0; whine = 0; growl = 0; /** what he has heard: metres away, and since when */ alert = 0; from = new THREE.Vector3(); turn = 0; log: string[] = [];
   constructor(private scene: THREE.Object3D, body: Sculpt, head: Sculpt, town: THREE.Material, private boat: Boat) {
     const m = fur(this.len); this.body = piece(body, m); this.head = piece(head, m); this.head.position.copy(NECK); this.group.add(this.body, this.head); this.group.scale.setScalar(SIZE); scene.add(this.group, this.raft);
     // a house door, afloat, with its lock and hinges
@@ -51,6 +52,6 @@ export class Dog {
     }
     const lim = 1.32, gy = cl(this.goal[0], -lim, lim), sp = 1 - Math.exp(-dt * (this.alert > .5 ? 7 : 3.2)); this.yaw += (gy - this.yaw) * sp; this.nod += (this.goal[1] - this.nod) * sp; if (this.mode === 'boat') this.group.rotation.y = this.yaw * .16; const pant = Math.sin(t * (2.1 + this.alert * 2.4)), stiff = this.alert;
     this.head.rotation.set(this.nod + pant * .012 + stiff * .10, this.yaw, Math.sin(t * .31) * .05 * (1 - stiff) + this.yaw * .10, 'YXZ'); this.head.position.set(NECK.x + Math.sin(this.yaw) * .016, NECK.y + pant * .0022 - stiff * .018, NECK.z + stiff * .022); this.body.scale.set(1 + pant * .008, 1 + pant * .003, 1 + pant * .005);
-    const p = new THREE.Vector3().setFromMatrixPosition(this.group.matrixWorld), d = p.distanceTo(eye), f = cl((6.5 - d) / 3); this.len.value = .016 * f; this.body.count = this.head.count = f > .02 ? SHELLS : 1; this.group.visible = d < 120;
+    const p = new THREE.Vector3().setFromMatrixPosition(this.group.matrixWorld), d = p.distanceTo(eye), f = cl((6.5 - d) / 3); this.len.value = .016 * f; this.body.count = this.head.count = f > .02 ? SHELLS : 1; this.group.visible = d < 120; if (this.inMaps !== (this.mode === 'boat')) aboard(this.group, this.inMaps = this.mode === 'boat');
   }
 }

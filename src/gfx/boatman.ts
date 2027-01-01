@@ -1,21 +1,21 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { U, NL } from './mat';
+import { U, NL, shaded } from './mat';
 /** The boatman and his pole, modelled, rigged and animated in Blender. */
 export const loadBoatman = () => new GLTFLoader().loadAsync('man/boatman_with_pole.glb');
 const BLEND = .12, RUSH = 3, SHORT = .5, X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1); // seconds out of an idle, fastest finish of a stroke when the next push is waiting, shortest stroke
 type Joint = { p: THREE.Vector3; q: THREE.Quaternion }; type Arm = { up: THREE.Bone; low: THREE.Bone; hand: THREE.Bone; l1: number; l2: number };
 /** Rain makes him darker and smoother, as it does the hull. Loose fibres at his edges catch the lamps, the lantern and the moon: without that his back is a flat dark shape at night. */
-function weather(m: THREE.MeshStandardMaterial, rim: number) {
-  m.onBeforeCompile = s => { for (const k of ['uDamp', 'uL', 'uLC', 'uMoonDir', 'uMoonCol', 'uAmb']) s.uniforms[k] = U[k]; s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uDamp; uniform vec3 uMoonDir,uMoonCol,uAmb; uniform vec4 uL[${NL}]; uniform vec3 uLC[${NL}];`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=1.-.35*uDamp;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor*=1.-.40*uDamp;')
+function weather(m: THREE.MeshStandardMaterial, rim: number, aboard: boolean) {
+  m.onBeforeCompile = s => { if (aboard) shaded(s); for (const k of ['uDamp', 'uL', 'uLC', 'uMoonDir', 'uMoonCol', 'uAmb']) s.uniforms[k] = U[k]; s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uDamp; uniform vec3 uMoonDir,uMoonCol,uAmb; uniform vec4 uL[${NL}]; uniform vec3 uLC[${NL}];`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=1.-.35*uDamp;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor*=1.-.40*uDamp;')
     .replace('#include <emissivemap_fragment>', `{ vec3 e=(vec4(vViewPosition,0.)*viewMatrix).xyz, p=cameraPosition-e, N=normalize((vec4(normal,0.)*viewMatrix).xyz); float k=pow(1.-clamp(dot(N,e)/max(length(e),.01),0.,1.),2.5)*${rim.toFixed(2)}; vec3 S=uMoonCol*pow(clamp(dot(N,uMoonDir)*.5+.5,0.,1.),2.)*.35+uAmb*.35; for(int i=0;i<${NL};i++){ vec3 d=uL[i].xyz-p; float r2=dot(d,d); if(r2>uL[i].w*uL[i].w) continue; S+=uLC[i]/(r2+1.)*(.5+.5*dot(N,d*inversesqrt(r2+.01))); } totalEmissiveRadiance+=S*k*(diffuseColor.rgb*2.+.008)*(1.-.5*uDamp)*texture2D(aoMap,vAoMapUv).r; }`); };
-  m.customProgramCacheKey = () => 'boatman' + rim;
+  m.customProgramCacheKey = () => 'boatman' + rim + aboard;
 }
 /** Gets a man in these clothes ready to be drawn, and returns his bones by name. 24 garments share one skeleton and five materials: join them, so he costs five draws a pass instead of 24. */
-export function dress(g: THREE.Object3D) {
+export function dress(g: THREE.Object3D, aboard = false) {
   const bone: Record<string, THREE.Bone> = {}, parts = new Map<THREE.Material, THREE.SkinnedMesh[]>(); g.updateMatrixWorld(true); g.traverse(o => { if ((o as THREE.Bone).isBone) bone[o.name] = o as THREE.Bone; const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) { const k = m.material as THREE.Material; parts.set(k, [...(parts.get(k) ?? []), m]); } });
-  for (const [mat, L] of parts) { const geo = mergeGeometries(L.map(m => m.geometry)); if (!geo) throw new Error('boatman: parts do not match'); const m = new THREE.SkinnedMesh(geo, mat); m.bind(L[0].skeleton, L[0].bindMatrix); m.name = mat.name; for (const o of L) { o.removeFromParent(); o.geometry.dispose(); } g.add(m); weather(mat as THREE.MeshStandardMaterial, mat.name.includes('clothing') ? .75 : .30);
+  for (const [mat, L] of parts) { const geo = mergeGeometries(L.map(m => m.geometry)); if (!geo) throw new Error('boatman: parts do not match'); const m = new THREE.SkinnedMesh(geo, mat); m.bind(L[0].skeleton, L[0].bindMatrix); m.name = mat.name; for (const o of L) { o.removeFromParent(); o.geometry.dispose(); } g.add(m); weather(mat as THREE.MeshStandardMaterial, mat.name.includes('clothing') ? .75 : .30, aboard);
     m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.7); if ((mat as THREE.MeshStandardMaterial).alphaTest > 0) m.layers.set(1); else m.castShadow = true; } // tufts of fur and hair: main view only, the solid shape under them is enough for shadows and the reflection
   return bone;
 }
@@ -28,8 +28,8 @@ export class Boatman {
   /** Strength of the splash when the pole went into the water in this frame, else 0. */
   dip = 0; private bone: Record<string, THREE.Bone> = {}; private arms: Arm[]; private bent: THREE.Object3D[]; private clean: THREE.Quaternion[];
   constructor(gltf: GLTF) {
-    const g = this.group = gltf.scene; this.bone = dress(g);
-    this.pole = g.getObjectByName('Pole')!; this.pole.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; weather(m.material as THREE.MeshStandardMaterial, .10); } });
+    const g = this.group = gltf.scene; this.bone = dress(g, true);
+    this.pole = g.getObjectByName('Pole')!; this.pole.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; weather(m.material as THREE.MeshStandardMaterial, .10, true); } });
     this.arms = ['l', 'r'].map(k => { const up = this.bone['upperarm_' + k], low = this.bone['lowerarm_' + k], hand = this.bone['hand_' + k]; return { up, low, hand, l1: low.position.length(), l2: hand.position.length() }; });
     this.bent = [...['spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'].map(k => this.bone[k]), ...this.arms.flatMap(a => [a.up, a.low, a.hand])]; this.clean = this.bent.map(b => b.quaternion.clone());
     this.mixer = new THREE.AnimationMixer(g); for (const c of gltf.animations) { const a = this.act[c.name] = this.mixer.clipAction(c); if (c.name.startsWith('Pole_Stroke')) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } } this.rest(-1);
