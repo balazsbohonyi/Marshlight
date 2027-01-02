@@ -37,6 +37,10 @@ Old is commit 80bf643.
 
 Nobody has listened to the sounds. They were chosen by their description and spectrogram.
 
+## The title picture
+
+The boatman was hard to see on the title screen. The sim does not run there, so its fog stayed as thick as in the first second of a night, and the shade behind the text covered him as well. `stage` in `src/view.ts` now lets the fog settle and puts the boat on the moat west of the castle. `TITLE` holds the place and the camera: the boat sits right of the text, the castle behind it. A night still starts where it did. A GitHub link stands in the bottom left corner while loading and on the title screen.
+
 ## Traps found on the way
 
 - **Two cloud pictures of different age show every edge twice** once the clouds move visibly. The sky shifts each picture by its own age times the wind (`uCGo`) before it blends them. Wind carries the whole cloud; only the small old drift in `w` may change its shape, or the blend shows again.

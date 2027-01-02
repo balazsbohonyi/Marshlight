@@ -81,6 +81,7 @@ Streets, water and building outlines: © [OpenStreetMap](https://www.openstreetm
 | Night sky (`public/sky/night.webp`) | [NightSkyHDRI001](https://ambientcg.com/view?id=NightSkyHDRI001), ambientCG | CC0 1.0 |
 | Dawn sky (`public/sky/dawn.webp`) | [Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) by Dimitrios Savva (photography), Greg Zaal (processing) and Jarod Guest (sky edits), Poly Haven | CC0 1.0 |
 | Leaf photos (`public/tree/`) | [ambientCG](https://ambientcg.com) | CC0 1.0 |
+| The GitHub mark on the loading and title screens | [Octicons](https://github.com/primer/octicons) by GitHub | MIT; the mark is a trademark of GitHub, used here only to link there |
 
 ## Code
 
