@@ -20,7 +20,7 @@ Open the address it prints, in Chrome or Edge. `npm run build` makes a static co
 ## Play
 
 - **Space** pushes the pole. Push again when the ring turns amber to go faster. **W** poles for you.
-- **A** and **D** steer. Drag the mouse to look around.
+- **A** and **D** steer. The boat is heavy: it takes a moment to start turning, slides outwards and turns on a little. **S** brakes and turns tighter. If the bow runs into something, the next push shoves off. Drag the mouse to look around.
 - **E** lights a lamp. Lamps stay lit only while a chain of lit streets reaches the water tower.
 - **Shift** raises the lantern. Hold it near the fog to drive it off.
 - **C** covers the lantern, so ghost boats lose you. Their light turns red when they have seen you. If one catches you it steals oil. Let one pass close by while you are covered and you earn oil instead.
@@ -54,10 +54,10 @@ There are three nights: the first night, the hard night and the peat fire night.
 | `src/gfx/boatman.ts` | The boatman and his pole, made in Blender (`public/man/`): plays his strokes in step with the pushes, ducks and leans with his hands kept on the pole |
 | `src/gfx/dog.ts`, `src/gfx/catcher.ts`, `src/gfx/horses.ts`, `src/gfx/embers.ts` | The dog, the loach catcher in his boat, the smoke horses in front of the stable, and the sparks of the peat fire night |
 | `src/omens.ts` | Decides when something frightens you: figures, crows, the thing in the water. Never touches the rules. Ghost boats do, so they live in `src/sim.ts` |
-| `src/audio.ts`, `src/wet.ts` | Mixes and places the sound. Animals, voices and music are recordings; `wet.ts` builds water from single bubbles at run time |
+| `src/audio.ts`, `src/wet.ts` | Mixes and places the sound. Animals, voices, music, bells, the pole and the boat are recordings; `wet.ts` builds small splashes from single bubbles at run time |
 | `src/bank.ts`, `src/bank.worker.ts` | Loads the clips from `public/snd/` and makes the generated ones on a second thread |
 | `tools/sounds.mjs`, `tools/music.mjs`, `tools/dsp.mjs` | Cut the recordings and play the score with sampled instruments into `public/snd/` |
-| `tools/skies.mjs` | Packs the two HDR skies into `public/sky/` (needs ImageMagick) |
+| `tools/skies.mjs` | Packs the two HDR skies into `public/sky/`, fills dark patches of the night and makes its stars small and soft (needs ImageMagick) |
 | `src/hud.ts` | Interface and map |
 | `tools/trees.mjs`, `tools/leaves.mjs` | Grow the trees and pack the leaf sheet into `public/tree/` |
 | `tools/boattex.mjs` | Packs the wood scans into `public/boat/` (needs ImageMagick) |
@@ -66,4 +66,4 @@ There are three nights: the first night, the hard night and the peat fire night.
 
 ## Credits
 
-Every recording, texture, sky and package is listed in [LICENSES.md](LICENSES.md). Map data © OpenStreetMap contributors (ODbL). Surface textures, cloth and skies: Poly Haven (CC0). Boatman's body: MakeHuman system assets (CC0). Boat planks and leaf photos: ambientCG (CC0). Trees grown with [EZ-Tree](https://github.com/dgreenheck/ez-tree) and thinned with meshoptimizer (both MIT), at build time only.
+Every recording, texture, sky and package is listed in [LICENSES.md](LICENSES.md). Map data © OpenStreetMap contributors (ODbL). Surface textures, cloth and the dawn sky: Poly Haven (CC0). Boatman's body: MakeHuman system assets (CC0). Night sky, boat planks and leaf photos: ambientCG (CC0). Trees grown with [EZ-Tree](https://github.com/dgreenheck/ez-tree) and thinned with meshoptimizer (both MIT), at build time only.

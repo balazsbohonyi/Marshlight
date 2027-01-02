@@ -19,7 +19,7 @@ A playable night in the flooded centre of Carei, on its real street network, tha
 - **Board:** real junctions within 380 m of (0, -60) from the castle. Lamps hold only while lit streets connect them to the 1888 water tower.
 - **Win:** link the synagogue, the twin churches and the cathedral, get back to the water tower, then keep it lit through a 75 s last stand. On the first night a landmark stays won once linked. On a hard night all three must be linked at once.
 - **Lose:** the tower goes dark, or you sit in the fog for 5 s with no oil.
-- **Boat:** Space pushes the pole; a push 0.9 to 1.3 s after the last one is stronger. W poles for you, without the bonus. A/D steer.
+- **Boat:** Space pushes the pole; a push 0.9 to 1.3 s after the last one is stronger. W poles for you, without the bonus. A/D steer: the boat has weight, drifts outwards in a bend and turns tighter while braking. With the bow against something a push shoves off, and two pushes that lead nowhere make him back out.
 - **Oil (100):** never spent on moving. Lighting 8 (first night 6), raised lantern 3/s, fog contact 4/s (2.5). Snuffing a lamp returns 6 and baits the fog. Refill within 20 m of the walls of the castle, the tower and every linked landmark. Barrels hold 15.
 - **Fog:** picks a target, sounds a horn 20 s ahead (28), travels along streets, drains a lamp in 15 s (26), longer on a loop. A raised lantern drives it off. In the last stand one bank always goes for the tower and drains it in 20 s (25).
 - **Landmark powers:** bells at the churches and the cathedral clear 160 m; the synagogue is a second root that never goes out; the Soldier Monument halves draining; Saint Florian halves the cost of lighting; the 1810 plane tree protects the park lamps; with the stable linked the horn sounds 5 s earlier. The stable is not needed to win.
@@ -33,7 +33,7 @@ Each names the probe that would prove it wrong.
 - [x] C1: the board is one connected network of real Carei streets holding all eight landmarks (bake assertions). Evidence: bake assertions pass.
 - [ ] C2: a run can be won and lost, and the first link takes under 60 s (seeded bot runs in Node). Open: it can be won and lost, but the first link took 17 to 68 s depending on bot and seed.
 - [x] C3: surge targets are spread out, not always the same lamp (bot run statistics). Evidence: most-hit lamp 10 to 19% of losses in the last bot runs.
-- [x] C4: the boat cannot leave the canals or get stuck in walls (random-input run against the distance grid). Evidence: 20 random drives of 90 s: never less than 1.35 m of water under the boat.
+- [x] C4: the boat cannot leave the canals or get stuck in walls (random-input run against the distance grid). Evidence: 20 random drives of 90 s: never less than 1.35 m of water under the boat; with the longer hull of docs/10 never less than 1.07 m in the middle, bow or stern over a bank .02% of the time, never in a wall.
 - [x] C5: the game plays from title to win, loss and restart in a real browser (played in Chrome). Evidence: win, loss and restart played live in headless Chrome on the real GPU, with goals or losses forced to save time; a full unaided win only by bots in Node. Every control tested with real key events on the production build. Start, settings and pause also clicked in the installed Chrome while the laptop was locked, so no picture there.
 - [ ] C6: normal maps, ambient occlusion, volumetric fog, subsurface scattering and weight maps are each visible (toggled stills). Open: fog, scattering and weight maps seen in the new stills; normal maps and ambient occlusion were toggled on the first version only, not again after the art pass.
 - [x] C7: at 1920x1200 on the 780M the full game holds a playable frame rate, median 45 fps or better (timed run with the surge active). Evidence: 40 s of bot play in headless Chrome on the real graphics chip, after the second play test: median 16.7 ms, 50.5 fps average, p95 33.4 ms, rendered at 1267x792 and scaled up. First version: 51 fps at 1190x744. With the Blender boatman, same kind of run: median 16.7 ms, 54 fps average, p95 33.4 ms at 1267x792. Against the build before him at a fixed 1267x792, five pairs of 18 s: median 16.7 ms in all ten; average 57, 56, 56, 56, 58 fps before, 57, 46, 54, 56, 56 after.
@@ -53,7 +53,7 @@ Each names the probe that would prove it wrong.
 - [x] R5, R17: the boatman works with his whole body and the boat rides on springs. The boatman's numbers are those of the first, coded man; B1 replaces them. Evidence: measured over 14 s of poling: hips travel 10 to 15 cm, torso bends 27 and turns 71 degrees, planted feet move 0.000; heave 7.4 cm, pitch 4.1 and roll 10.4 degrees peak to peak; wrists stay 3 to 6 cm from the pole.
 - [x] R6 to R11: moonlit clouds and shafts through leaves, 1001 trees in 14 models, 1500 shrubs, 17000 reeds, 114000 grass and bank plants, new shore, lighter water. Evidence: stills viewed.
 - [x] R12 to R14: monument, castle and Saint Florian rebuilt from the owner's photos. Evidence: stills compared with the photos, judged by the author only.
-- [ ] R15: the stroke sounds like water. Open: built from bubbles, spectrogram and levels look right, the owner has to judge by ear.
+- [ ] R15: the stroke sounds like water. Open: the bubbles were replaced by recordings (K3), the owner has to judge by ear.
 - [ ] R16: the night feels scary. Open: figures appear on their own (7 to 9 in a simulated 5 minutes), something knocks on the hull, the score is dissonant; the owner has to judge.
 - [x] N1 to N3: softer moonlight in the fog, dark leaves, no visible tree change. Evidence: filmed before and after, flicker and jumps measured (docs/05-second-playtest.md).
 - [x] N6, N9: weathered houses with whole roofs and ivy, synagogue rebuilt. Evidence: all 32 test roof faces point outward; stills compared with the photo, judged by the author only.
@@ -104,6 +104,14 @@ Asked for by the owner: the four items left from the list, a water path that can
 - [x] V3, V5: sharper edges, and wide halos round street lamps in rain (on and off in one frame). Evidence: stills; no rims.
 - [x] V4: a strong flash of lightning throws shadows, and no flash leaves the picture darker than it was (frame by frame). Evidence: shadow of the boat on the water; six flashes measured, brightness 65 before, 68 to 103 at the peak, never below 64 after. Not watched in motion by a person.
 - [ ] Anti WL: no broken pixels, no more flashes or flicker than before, and no measurable loss beyond 1 ms. Open: no broken pixels, flicker lower with a still boat, 5% higher on the water with a gliding one, strong flashes none at night and 4 against 3 at dawn; but it is 2 to 3 ms slower, .76 of it the sharpening. The owner has to weigh that.
+
+### Boat, bells and sky
+Asked for by the owner: realistic curves, a longer push, no more sticking, real and louder bells, real sounds of pole and boat, a starry sky without mountains, clouds that move. Details in docs/10-boat-bells-and-sky.md.
+- [x] K1: a turn builds up, drifts and runs on, and one push carries clearly farther, while the speed with W stays (scripted drives, old against new). Evidence: 18.3 m for one push, before 8.5; 90 degrees in 1.18 s, before .90; W 6.59 m/s, before 6.61. The owner judges the feel.
+- [x] K2: holding W gets the boat off posts, banks and walls (scripted runs into each). Evidence: lamp posts 0% stuck, before 93%; banks 2%, before 42%; real key run off the castle bank.
+- [ ] K3: bells, strokes, creaks, knocks and scrapes are recordings and can be heard. Open: bell 6 dB louder, nothing clips, all files load with real keys; the owner has to judge by ear.
+- [x] K4: no land and no dark patches in the night sky, and the clouds drift without pulsing or double edges (views in four directions, 150 frames in a row). Evidence: stills; cloud edges match a freshly drawn sky at 30 frames a second; single stars jump less than before while the camera turns (6.8%, before 9.3%).
+- [x] Anti K: the balance stays and the picture gets no slower (120 bot nights, speed in turns). Evidence: 81 won, before 79; frame time the same within the noise.
 
 ## Out of scope tonight
 Multiplayer, saves, mobile, characters other than the poler, deploy.

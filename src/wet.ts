@@ -1,22 +1,11 @@
-/** Sounds of water, wood and breath, worked out sample by sample. A drop or a gulp of water rings because air is trapped under it: every bubble hums at a pitch set by its size, and that is what these add up. */
+/** Wings and wet hands, worked out sample by sample. A drop or a gulp of water rings because air is trapped under it: every bubble hums at a pitch set by its size, and that is what these add up. */
 const R0 = Math.random, TAU = Math.PI * 2;
 type D = Float32Array;
 /** One bubble. f sets its size, and with it how fast it dies away. Writes past the end wrap round, so loops have no seam. */
 export function bubble(d: D, R: number, t0: number, f: number, a: number, rise = .1) { const r = 3 / f, k = .13 / r + .0072 * r ** -1.5, n = Math.min(d.length, 6.5 / k * R | 0), s = t0 * R | 0; let ph = 0; for (let i = 0; i < n; i++) { const t = i / R; ph += TAU * f * (1 + Math.min(1.2, rise * k * t)) / R; d[(s + i) % d.length] += a * Math.sin(ph) * Math.exp(-k * t) * Math.min(1, i / 24); } }
 /** Noise through a moving band. env runs 0..1 over the length. */
 export function hiss(d: D, R: number, t0: number, len: number, f: (u: number) => number, q: number, a: number, env: (u: number) => number, low = false) { let l = 0, b = 0; const s = t0 * R | 0, n = len * R | 0; for (let i = 0; i < n; i++) { const u = i / n, g = 2 * Math.sin(Math.PI * Math.min(R / 6.5, f(u)) / R); l += g * b; b += g * (R0() * 2 - 1 - l - q * b); d[(s + i) % d.length] += (low ? l : b * q) * a * env(u); } }
-const ex = (lo: number, hi: number, k = 1) => lo * (hi / lo) ** (R0() ** k), hump = (u: number) => Math.sin(Math.PI * u), wob = (rate: number) => { const p = Array.from({ length: 64 }, () => R0()); return (t: number) => { const x = t * rate, i = Math.floor(x), f = x - i, s = f * f * (3 - 2 * f); return p[i % 64] * (1 - s) + p[(i + 1) % 64] * s; }; };
-/** One stroke of the pole: it goes in with a gulp, meets mud, drags, comes out, and drips. Timed to the boatman. */
-export function stroke(d: D, R: number, good: boolean) {
-  const g = good ? 1.2 : 1; bubble(d, R, .035, 150 + R0() * 50, .50 * g, .16); bubble(d, R, .075, 240 + R0() * 90, .30 * g, .22); for (let i = 0; i < 46; i++) bubble(d, R, .02 + R0() ** 2 * .34, ex(230, 1900, 1.5), .17 * g * R0(), .12); hiss(d, R, .015, .34, u => 1500 - 1050 * u, .9, .42 * g, u => Math.min(1, u * 18) * (1 - u) ** 2.4);
-  const s = .19 * R | 0; for (let i = 0; i < .22 * R; i++) { const t = i / R; d[s + i] += .34 * g * Math.sin(TAU * (66 * t - 45 * t * t)) * Math.exp(-t * 21) * Math.min(1, i / 90); } hiss(d, R, .18, .2, () => 210, .9, .35, u => (1 - u) ** 2, true);
-  const w = wob(11), w2 = wob(17); hiss(d, R, .26, .60, u => 300 + 330 * w(u * .8), .7, .40 * g, u => hump(u) * (.25 + w2(u)), false); for (let i = 0; i < 40; i++) bubble(d, R, .26 + R0() * .54, ex(170, 760), .10 * g * R0(), .1);
-  hiss(d, R, .72, .30, u => 500 + 1500 * u, .8, .20, u => hump(u) ** 1.5); for (let i = 0; i < 14; i++) bubble(d, R, .74 + R0() * .25, ex(500, 2200), .07 * R0(), .1); let t = .92; for (let i = 0; i < 13 && t < 2.3; i++) { const a = .13 * Math.exp(-(t - .92) * 1.25) * (.4 + R0()); bubble(d, R, t, ex(850, 2700), a, .16); if (R0() < .5) bubble(d, R, t + .012 + R0() * .02, ex(500, 1200), a * .7, .2); t += .05 + R0() * .11 + i * .012; }
-}
-/** Water moving along a wall or hull. rate: bubbles per second. */
-export function lap(d: D, R: number, rate: number, lo: number, hi: number, a: number, wash: number, f: number) { const len = d.length / R, sw = wob(1.7), n = rate * len | 0; for (let i = 0; i < n; i++) { const t = R0() * len, k = sw(t) ** 2; bubble(d, R, t, ex(lo, hi, 1.4), a * R0() * (.15 + k * 1.6), .09); } const tmp = new Float32Array(d.length + R * .5 | 0), sq = wob(1.3); hiss(tmp, R, 0, tmp.length / R, u => f * (.7 + .8 * sq(u * len)), .8, wash, u => .25 + sw(u * len) ** 2); const x = tmp.length - d.length; for (let i = 0; i < d.length; i++) d[i] += i < x ? tmp[i] * i / x + tmp[d.length + i] * (1 - i / x) : tmp[i]; }
-/** Dry timber under load: it sticks and slips, faster and faster. */
-export function creak(d: D, R: number) { const f = [310 + R0() * 80, 690 + R0() * 150, 1280 + R0() * 260], len = .5 + R0() * .7, p0 = 22 + R0() * 22, p1 = p0 * (1.4 + R0() * 1.4); let t = .02; while (t < len) { const u = t / len, a = hump(u) * (.5 + R0() * .5), s = t * R | 0; f.forEach((q, j) => { const k = 130 + j * 90; for (let i = 0; i < .03 * R && s + i < d.length; i++) d[s + i] += a * [.30, .22, .10][j] * Math.sin(TAU * q * (1 + u * .10) * i / R) * Math.exp(-k * i / R); }); t += 1 / (p0 + (p1 - p0) * u) * (.8 + R0() * .4); } }
+const ex = (lo: number, hi: number, k = 1) => lo * (hi / lo) ** (R0() ** k), hump = (u: number) => Math.sin(Math.PI * u);
 /** Bring a finished recording to a known level. */
 export const level = (d: D, to = .9) => { let p = 0; for (const v of d) p = Math.max(p, Math.abs(v)); if (p > 0) for (let i = 0; i < d.length; i++) d[i] *= to / p; };
 /** Wings right by the ear. */

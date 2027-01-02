@@ -1,8 +1,8 @@
 // The rules of the night. No rendering here, so bots can play it in Node (tools/play.mjs).
 import { solids, wallAt, type Solids } from './solids.ts';
 export const T = {
-  cruiseDrag: .34, sideDrag: 2.6, push: 2.9, pushPerfect: 1.38, pushMin: .62, perfectLo: .9, perfectHi: 1.32, autoPole: 1.28, maxSpeed: 9.4,
-  turn: 1.75, boatR: 1.35, lightRange: 13, lightCost: 8, lightTime: .4,
+  cruiseDrag: .14, speedDrag: .03, sideDrag: 3.4, yawDrag: 3, carve: .5, inertia: 4.2, push: 2.9, pushSpace: 1.2, pushPerfect: 1.38, pushMin: .62, perfectLo: .9, perfectHi: 1.32, autoPole: 1.28, maxSpeed: 9.4,
+  turn: 1.7, lightRange: 13, lightCost: 8, lightTime: .4,
   oilMax: 100, flareCost: 3, contactDrain: 4, snuffGain: 6, refill: 30, refillR: 20, barrel: 15, lowOil: 20,
   grace: 32, drain: 15, drainLoop: 28, drainRoot: 36, heal: .12,
   surgeDark: 4.6, surgeLit: 3.1, surgeR: 11, telegraph: 20, gapStart: 52, gapEnd: 30, gapStep: 2, firstSurge: 15, secondAt: 540, repelHold: 1.1, repelRange: 19, recoil: 25,
@@ -31,7 +31,7 @@ export const noInput = (): Input => ({ fwd: false, push: false, left: 0, right: 
 export class Sim {
   w: any; nodes: Node[]; edges: Edge[]; adj: { n: number; e: number }[][]; grid: Uint8Array;
   t = 0; seed: number; phase: 'play' | 'hold' | 'won' | 'lost' = 'play'; why = '';
-  boat = { x: 0, z: 0, a: 0, vx: 0, vz: 0, oil: T.oilMax, flare: 0, cover: 0, lastPush: -9, rhythm: 0, engulf: 0, speed: 0, roll: 0 };
+  boat = { x: 0, z: 0, a: 0, vx: 0, vz: 0, oil: T.oilMax, flare: 0, cover: 0, lastPush: -9, rhythm: 0, engulf: 0, speed: 0, roll: 0, turn: 0, rub: 0, nose: -9, off: 1, nx: 0, nz: 0, stop: false, px: 1e9, pz: 0, jam: 0 };
   surges: Surge[] = []; ghosts: Ghost[] = []; gseed: number; barrels: { x: number; z: number; got: boolean }[] = []; ev: Ev[] = []; holdT = 0; ready = false; firstLink = -1; nextAt = 1e9; bellT: Record<string, number> = {}; recent: number[] = [];
   fogN = 128; fog = new Float32Array(128 * 128).fill(1); clearT: { x: number; z: number; t: number }[] = []; linkedCount = 0; solid: Solids; finds: Find[] = []; scrap = 0; dog = { x: 0, z: 0, got: false, t: 0 }; catcher = { x: 0, z: 0, a: 0, node: -1, left: T.deals }; kit: Kit; stats = { nerve: 0, close: 99, met: 0, lit: 0, lost: 0, hits: [] as number[], oilOnMove: 0, unannounced: 0, repels: 0 }; fogTick = 0;
   constructor(w: any, seed = 1, kit: Kit = { lantern: 0, pole: 0, hull: 0 }) {
@@ -122,10 +122,13 @@ export class Sim {
     this.t += dt; const b = this.boat, before = b.oil;
     // --- pole and steer
     const since = this.t - b.lastPush; let push = 0; const cov = inp.cover && !inp.flare; b.cover += ((cov ? 1 : 0) - b.cover) * Math.min(1, dt * 6);
-    if (inp.push && since > T.pushMin) { const perfect = since > T.perfectLo && since < T.perfectHi; b.rhythm = perfect ? Math.min(1, b.rhythm + .25) : since > 2.2 ? 0 : b.rhythm * .5; push = T.push * (1 + .055 * this.kit.pole) * (perfect ? T.pushPerfect + b.rhythm * .1 : 1); this.emit('push', { v: perfect ? 1 : 0 }); }
+    if (inp.push && since > T.pushMin) { const perfect = since > T.perfectLo && since < T.perfectHi; b.rhythm = perfect ? Math.min(1, b.rhythm + .25) : since > 2.2 ? 0 : b.rhythm * .5; push = T.push * T.pushSpace * (1 + .055 * this.kit.pole) * (perfect ? T.pushPerfect + b.rhythm * .1 : 1); this.emit('push', { v: perfect ? 1 : 0 }); }
     else if (inp.fwd && since > T.autoPole) { push = T.push * (1 + .055 * this.kit.pole); b.rhythm = 0; this.emit('push', { v: 0 }); }
-    if (push) { push *= 1 - (1 - T.coverPush) * b.cover; b.lastPush = this.t; b.vx += Math.sin(b.a) * push; b.vz += Math.cos(b.a) * push; } if (inp.back) { b.vx -= Math.sin(b.a) * 2.2 * dt; b.vz -= Math.cos(b.a) * 2.2 * dt; }
-    const st = inp.left - inp.right; b.a += st * T.turn * dt * (.62 + .38 * Math.min(1, b.speed / 4)); b.roll += ((st * b.speed * .018) - b.roll) * Math.min(1, dt * 4); this.stats.oilOnMove += before - b.oil; this.drift(dt);
+    const st = inp.left - inp.right, fx = Math.sin(b.a), fz = Math.cos(b.a);
+    if (push) { push *= 1 - (1 - T.coverPush) * b.cover; b.lastPush = this.t; b.jam = Math.hypot(b.x - b.px, b.z - b.pz) < .9 ? b.jam + 1 : 0; b.px = b.x; b.pz = b.z; if (b.jam > 1) { b.jam = 0; b.stop = false; b.off = this.freer(); b.nose = this.t; b.vx = -fx * 3; b.vz = -fz * 3; b.turn += (st || b.off) * 1.5; this.emit('shove'); } /* wedged in: two strokes led nowhere, so he backs out and tries the other side */
+      else if (b.stop && this.t < b.nose + 1.5) { const s = st || b.off; b.vx += b.nx * 1.5; b.vz += b.nz * 1.5; b.turn += s * 2.1; b.stop = false; b.off = s; b.lastPush -= .35; this.emit('shove'); } /* nose against something: he shoves off and swings the bow to the open side */ else { b.vx += fx * push; b.vz += fz * push; b.turn += st * .28; } }
+    if (inp.back) { b.vx -= fx * 2.4 * dt; b.vz -= fz * 2.4 * dt; }
+    b.roll += ((b.turn * b.speed * .013) - b.roll) * Math.min(1, dt * 4); this.stats.oilOnMove += before - b.oil; this.drift(dt, st, inp.back && b.vx * fx + b.vz * fz > 1 ? 1.25 : 1);
     // --- oil
     const flare = inp.flare && b.oil > 0; b.flare += ((flare ? 1 : 0) - b.flare) * Math.min(1, dt * 7); if (flare) b.oil -= T.flareCost * (1 - .16 * this.kit.lantern) * dt;
     const rf = this.refillAt(b.x, b.z); this.filling = rf?.ok && !flare && b.oil < T.oilMax ? rf.k : ''; if (rf?.ok && b.oil < T.oilMax) { if (b.oil < T.oilMax - 4 && Math.floor(this.t * 2) !== Math.floor((this.t - dt) * 2)) this.emit('refill'); b.oil = Math.min(T.oilMax, b.oil + T.refill * dt); }
@@ -200,13 +203,29 @@ export class Sim {
   }
   retarget(s: Surge, n: number) { s.path = this.polyline(this.route(this.nearest(s.x, s.z).i, n)!); s.seg = 0; const p = s.path; if (p.length > 1) { const d0 = Math.hypot(p[1][0] - s.x, p[1][1] - s.z), d1 = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]); if (d0 < d1) s.seg = 1; } }
   plen(p: number[][]) { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; }
-  drift(dt: number) {
-    const b = this.boat, fx = Math.sin(b.a), fz = Math.cos(b.a); let f = b.vx * fx + b.vz * fz, s = b.vx * fz - b.vz * fx; f *= Math.exp(-T.cruiseDrag * dt); s *= Math.exp(-T.sideDrag * dt); f = Math.min(f, T.maxSpeed); b.vx = fx * f + fz * s; b.vz = fz * f - fx * s; b.x += b.vx * dt; b.z += b.vz * dt;
-    for (const o of [1.7, -1.7, 0]) { const x = b.x + fx * o, z = b.z + fz * o, d = this.water(x, z) - T.boatR; if (d < 0) { const h = 1; let gx = this.water(x + h, z) - this.water(x - h, z), gz = this.water(x, z + h) - this.water(x, z - h); const l = Math.hypot(gx, gz) || 1; gx /= l; gz /= l; b.x -= gx * d; b.z -= gz * d; const vn = b.vx * gx + b.vz * gz; if (vn < 0) { if (vn < -1.6) this.emit('bump', { v: -vn }); b.vx -= gx * vn * 1.15; b.vz -= gz * vn * 1.15; } b.a += o * (gx * fz - gz * fx) * dt * 1.1; } }
+  /** Which side of the bow has more water: 1 left, -1 right. */
+  private freer() { const b = this.boat, q = (s: number) => { let m = 0; for (const [d, r] of [[.9, 4], [.9, 8], [1.6, 5], [1.6, 9]]) m += Math.min(5, this.open(b.x + Math.sin(b.a + s * d) * r, b.z + Math.cos(b.a + s * d) * r)); return m; }; return q(1) >= q(-1) ? 1 : -1; }
+  /** The hull meets something. o = where along the hull, n = the way out, deep = how far in. The boat is pushed out, loses what it ran in with, and the rest turns it about its middle, as a real hull does. */
+  private touch(o: number, nx: number, nz: number, deep: number, what: string) {
+    const b = this.boat, fx = Math.sin(b.a), fz = Math.cos(b.a); b.x += nx * deep; b.z += nz * deep; const px = b.vx + b.turn * o * fz, pz = b.vz - b.turn * o * fx, vn = px * nx + pz * nz, arm = o * (nx * fz - nz * fx), slide = Math.abs(px * nz - pz * nx);
+    if (vn < 0) { if (vn < -1.6) this.emit('bump', { v: -vn, s: what }); const j = -1.12 * vn / (1 + arm * arm / T.inertia); b.vx += nx * j; b.vz += nz * j; b.turn += j * arm / T.inertia; }
+    if (slide > .7 && this.t > b.rub) { b.rub = this.t + .5; this.emit('scrape', { v: slide, s: what, x: b.x + fx * o, z: b.z + fz * o }); }
+    // the bow has run into it: remember the way out, so the next stroke shoves off instead of pushing into it again
+    if (o > 1 && nx * fx + nz * fz < -.55) { if (this.t > b.nose + 5) { const c = nx * fz - nz * fx; b.off = Math.abs(c) > .35 ? Math.sign(c) : this.freer(); } b.nose = this.t; b.stop = true; b.nx = nx; b.nz = nz; }
+  }
+  /** Water on the hull. st: how hard the boatman levers the stern round, -1 to 1; grip: more when he digs the pole in to brake. The boat has weight: it takes a moment to start turning, slides outwards, and turns on a little when he stops. */
+  drift(dt: number, st = 0, grip = 1) {
+    const b = this.boat; let fx = Math.sin(b.a), fz = Math.cos(b.a), f = b.vx * fx + b.vz * fz, s = b.vx * fz - b.vz * fx; const hold = T.yawDrag + .12 * Math.abs(f), lever = st * T.turn * grip * (.55 + .45 * Math.min(1, Math.abs(f) / 4.5)) * hold; b.turn += lever * dt; b.turn *= Math.exp(-hold * dt); b.a += b.turn * dt;
+    // he levers from the stern, so the stern swings out and the bow points in. Forwards the hull slips through the water, sideways it does not, and part of that push carries it round the bend
+    const k = T.sideDrag + .5 * Math.abs(s), lost = Math.abs(s) * (1 - Math.exp(-k * dt)); s = (s - lever * .3 * dt) * Math.exp(-k * dt); f *= Math.exp(-(T.cruiseDrag + T.speedDrag * Math.abs(f)) * dt); if (f > 1) f += lost * Math.min(.6, Math.abs(s) / f) * T.carve; f = Math.min(f, T.maxSpeed);
+    fx = Math.sin(b.a - b.turn * dt); fz = Math.cos(b.a - b.turn * dt); b.vx = fx * f + fz * s; b.vz = fz * f - fx * s; b.x += b.vx * dt; b.z += b.vz * dt; fx = Math.sin(b.a); fz = Math.cos(b.a);
+    // lamp posts stand on a round stone. The hull is a long thin shape, so it can pass close by and swing round one
+    for (const n of this.nodes) { const X = n.lx - b.x, Z = n.lz - b.z; if (X * X + Z * Z > 20) continue; const o = Math.max(-3.1, Math.min(3.1, X * fx + Z * fz)), dx = -X + fx * o, dz = -Z + fz * o, d = Math.hypot(dx, dz), R = .55 + .68 * Math.sqrt(Math.max(0, 1 - (o / 3.5) ** 4)); if (d < R) this.touch(o, d > .01 ? dx / d : fz, d > .01 ? dz / d : -fx, R - d, 'post'); }
+    if (this.catcher.node >= 0 && Math.hypot(this.catcher.x - b.x, this.catcher.z - b.z) < 9) { const c = this.catcher; for (const o of [2.6, 0, -2.6]) for (const p of [2.2, 0, -2.2]) { const dx = b.x + fx * o - c.x - Math.sin(c.a) * p, dz = b.z + fz * o - c.z - Math.cos(c.a) * p, d = Math.hypot(dx, dz), R = 1.75; if (d < R && d > .01) this.touch(o, dx / d, dz / d, R - d, 'boat'); } }
+    // banks and walls come last, so that nothing else can leave the boat on land or in a house
+    for (const [o, R] of [[2.9, .6], [-2.9, .6], [1.7, 1.1], [-1.7, 1.1], [0, 1.1]]) { const x = b.x + fx * o, z = b.z + fz * o, d = this.water(x, z) - R; if (d < 0) { const gx = this.water(x + 1, z) - this.water(x - 1, z), gz = this.water(x, z + 1) - this.water(x, z - 1), l = Math.hypot(gx, gz) || 1; this.touch(o, gx / l, gz / l, -d, 'bank'); } }
     // walls: five points along the whole hull, so neither the bow nor the stern can go into a house
-    for (const [o, R] of [[3.05, .6], [-3.05, .6], [1.6, .95], [-1.6, .95], [0, 1]]) { const x = b.x + fx * o, z = b.z + fz * o, d = this.wall(x, z) - R; if (d < 0) { let gx = this.wall(x + .6, z) - this.wall(x - .6, z), gz = this.wall(x, z + .6) - this.wall(x, z - .6); const l = Math.hypot(gx, gz) || 1; gx /= l; gz /= l; b.x -= gx * d; b.z -= gz * d; const vn = b.vx * gx + b.vz * gz; if (vn < 0) { if (vn < -1.6) this.emit('bump', { v: -vn }); b.vx -= gx * vn * 1.15; b.vz -= gz * vn * 1.15; } b.a += Math.sign(o) * Math.min(2, Math.abs(o)) * (gx * fz - gz * fx) * dt * 1.4; } }
-    for (const n of this.nodes) { const dx = b.x - n.lx, dz = b.z - n.lz, d = Math.hypot(dx, dz), R = 1.9; if (d < R && d > .01) { const gx = dx / d, gz = dz / d; b.x += gx * (R - d); b.z += gz * (R - d); const vn = b.vx * gx + b.vz * gz; if (vn < 0) { if (vn < -1.6) this.emit('bump', { v: -vn }); b.vx -= gx * vn * 1.1; b.vz -= gz * vn * 1.1; } } }
-    if (this.catcher.node >= 0 && Math.hypot(this.catcher.x - b.x, this.catcher.z - b.z) < 9) { const c = this.catcher; for (const o of [2.6, 0, -2.6]) for (const p of [2.2, 0, -2.2]) { const dx = b.x + fx * o - c.x - Math.sin(c.a) * p, dz = b.z + fz * o - c.z - Math.cos(c.a) * p, d = Math.hypot(dx, dz), R = 1.75; if (d < R && d > .01) { const gx = dx / d, gz = dz / d; b.x += gx * (R - d); b.z += gz * (R - d); const vn = b.vx * gx + b.vz * gz; if (vn < 0) { if (vn < -1.6) this.emit('bump', { v: -vn }); b.vx -= gx * vn * 1.1; b.vz -= gz * vn * 1.1; } } } }
+    for (const [o, R] of [[3.05, .6], [-3.05, .6], [1.6, .95], [-1.6, .95], [0, 1]]) { const x = b.x + fx * o, z = b.z + fz * o, d = this.wall(x, z) - R; if (d < 0) { const gx = this.wall(x + .6, z) - this.wall(x - .6, z), gz = this.wall(x, z + .6) - this.wall(x, z - .6), l = Math.hypot(gx, gz) || 1; this.touch(o, gx / l, gz / l, -d, 'wall'); } }
     b.speed = Math.hypot(b.vx, b.vz);
   }
   fogStep(dt: number) {

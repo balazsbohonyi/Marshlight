@@ -48,6 +48,16 @@ All from [Freesound](https://freesound.org) under [CC0 1.0](https://creativecomm
 | Behind lit windows, piano | [Detuned_Piano_CrappyWaltz.wav](https://freesound.org/s/449750/) | RutgerMuller |
 | Behind lit windows, the radio searching for a station | [G32-20-Tuning Radio.wav](https://freesound.org/s/438504/) | craigsmith |
 | Behind lit windows, voices | [Muffled Talking](https://freesound.org/s/528615/) | PuplPndaHimwx |
+| Church bells | [Church Bell.wav](https://freesound.org/s/611469/) | Kalomina |
+| Church bells | [funeral bell-cloche funèbre.wav](https://freesound.org/s/329324/) | aoristos |
+| The pole and the water at the boat | [oar.wav](https://freesound.org/s/525030/) | bruno.auzet |
+| The pole and the water at the boat | [rowing boat from inside.wav](https://freesound.org/s/588307/), [rowing boat rear wave.wav](https://freesound.org/s/588308/) | Fenodyrie |
+| The pole and the water at the boat | [Punting on Cam water lapping 2](https://freesound.org/s/700576/) | itinerantmonk108 |
+| The boat, creaking | [Lovis ship sailboat below deck wood creaks](https://freesound.org/s/450255/) | kyles |
+| The boat, scraping | [Wood Plank Scraping Close-Mic Long.aif](https://freesound.org/s/104013/) | RutgerMuller |
+| The boat, scraping | [Wood Chest Slid.3.wav](https://freesound.org/s/146805/) | kforetek |
+| The boat, scraping | [Sliding on Wood 01.m4a](https://freesound.org/s/641391/) | WhiteFire43 |
+| The boat, bumping | [SHIP DOCK IMPACT WOOD](https://freesound.org/s/865175/) | allsowill |
 
 ## Music
 
@@ -68,7 +78,7 @@ Streets, water and building outlines: © [OpenStreetMap](https://www.openstreetm
 | Ribs and posts of the boat (`public/boat/rough_wood_*`) | [Rough Wood](https://polyhaven.com/a/rough_wood), Poly Haven | CC0 1.0 |
 | The boatman's body base, skin, eyes and eyebrows (inside `public/man/boatman_with_pole.glb`) | [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), made with the [MPFB](https://static.makehumancommunity.org/mpfb.html) add-on for Blender | CC0 1.0 |
 | The boatman's clothes (inside the same file) | [Brown Leather](https://polyhaven.com/a/brown_leather), [Curly Teddy Natural](https://polyhaven.com/a/curly_teddy_natural), [Knitted Fleece](https://polyhaven.com/a/knitted_fleece), [Scuba Suede](https://polyhaven.com/a/scuba_suede), Poly Haven | CC0 1.0 |
-| Night sky (`public/sky/night.webp`) | [Rogland Clear Night](https://polyhaven.com/a/rogland_clear_night) by Greg Zaal, Poly Haven | CC0 1.0 |
+| Night sky (`public/sky/night.webp`) | [NightSkyHDRI001](https://ambientcg.com/view?id=NightSkyHDRI001), ambientCG | CC0 1.0 |
 | Dawn sky (`public/sky/dawn.webp`) | [Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) by Dimitrios Savva (photography), Greg Zaal (processing) and Jarod Guest (sky edits), Poly Haven | CC0 1.0 |
 | Leaf photos (`public/tree/`) | [ambientCG](https://ambientcg.com) | CC0 1.0 |
 
@@ -84,6 +94,6 @@ Streets, water and building outlines: © [OpenStreetMap](https://www.openstreetm
 
 The dog was sculpted for this game by script (`tools/dog.mjs`), and the loach catcher and the horses are made in code. The boatman was modelled, rigged and animated for this game in Blender; the loach catcher wears a copy of the same body and clothes in other colours. The textures of his pole, hair and fur were made by script.
 
-The two skies are HDR photographs, cropped and re-encoded for the game by `tools/skies.mjs`.
+The two skies are HDR photographs, cropped and re-encoded for the game by `tools/skies.mjs`. In the night one dark patches were filled and the stars made small and soft.
 
 Photographs of the real buildings were looked at while modelling them. None of them is in this project.

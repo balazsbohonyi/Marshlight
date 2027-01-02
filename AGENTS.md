@@ -8,7 +8,7 @@ Where to look first:
 - `STORY.md`: the idea, the story of the night, the history behind it, and which parts are invented. Read it before writing in-game text or adding a creature, omen or landmark.
 - `ISA.md`: goal, rules of the game, decisions, and every claim with its evidence. Read it before changing a rule or reopening a decision.
 - `docs/04-art-pass.md`: what the real lamp posts, castle, monument and statue look like. Read it before remodelling one of them.
-- `docs/05-second-playtest.md`, `docs/06-third-playtest.md`, `docs/07-fourth-round.md`, `docs/08-rain-and-lens.md`, `docs/09-water-and-light.md`: what the owner asked for, what was slow, real building sizes, measurements. Read them before work on speed, sound or a landmark.
+- `docs/05-second-playtest.md`, `docs/06-third-playtest.md`, `docs/07-fourth-round.md`, `docs/08-rain-and-lens.md`, `docs/09-water-and-light.md`, `docs/10-boat-bells-and-sky.md`: what the owner asked for, what was slow, real building sizes, measurements. Read them before work on speed, sound or a landmark.
 
 ## Working with the owner
 
@@ -23,7 +23,7 @@ Where to look first:
 - **Worn, lightly.** Houses are weathered. The castle and the churches are only slightly aged; heavy ageing on the castle was turned down on request.
 - **Dark but readable.** Trees, banks and water stand apart at night. Moonlight in the fog is soft, leaves do not glow, the water is on the light side.
 - **Calm picture.** Plants do not sparkle and trees do not visibly swap detail. Judge this on moving frames, because a still hides it.
-- **Real sounds.** Animals, voices, rain, thunder and music instruments are recordings; synthesised ones were rejected as too electronic. Only water, wood, metal and fire are generated.
+- **Real sounds.** Animals, voices, rain, thunder, bells, the pole, the boat and music instruments are recordings; synthesised ones were rejected as too electronic. Only small splashes, metal and fire are generated.
 - **Dry boat, solid walls.** No water shows inside the hull, and neither the hull nor the camera enters a building.
 
 ## Rules of the code
@@ -32,6 +32,7 @@ Where to look first:
 
 - They import no three.js and touch no DOM. Imports among them end in `.ts`, and the syntax must be erasable: no enums, no constructor parameter properties.
 - Randomness comes from the seeded `rnd()`. Ghost boats use their own stream, `grnd()`, so that changing them does not change the fog's plans.
+- The boat is a long hull with weight (`drift` and `touch` in `sim.ts`). Whatever touches it pushes and turns it at that point. Banks and walls stay the last contact in `drift`, or a lamp post can push it onto land.
 - Rain, omens, flying ghosts, sound and picture read the simulation and never change it. Anything that can help or harm the player belongs in `sim.ts`.
 - Every rule number lives in `T`, with the first-night overrides in `CALM` and the peat fire night in `PEAT`. Two promises are asserted by the bots: moving costs no oil, and every attack is announced.
 - A changed rule also changes the help, gauge texts and map in `src/hud.ts`, the hints in `src/main.ts`, plus `README.md` and `ISA.md`.
@@ -78,7 +79,7 @@ One idea holds it together: **everything reads the same light and the same weath
 
 **Lightning** (`strike` in `src/view.ts`). A flash borrows the moon's light and its shadow maps while it is clearly the stronger of the two, because the number of lights is fixed. `uMoonDir` is therefore the strongest light, not always the moon; the sky and the clouds read `uSkyDir`. `rush` redraws the shadows in the frame the light jumps.
 
-**Sky.** Ray-marched clouds are drawn a few rows per frame into a dome texture and hide the moon and stars properly.
+**Sky.** Ray-marched clouds are drawn a few rows per frame into a dome texture and hide the moon and stars properly. The pictures are up to two seconds old, so `uCGo` shifts each along the wind by its own age before they are blended. New noise in `dens` must travel with the wind, or cloud edges show twice. The night photo must have no land in it, and its stars must stay soft, or they flash when the camera turns.
 
 **Final grade.** Glow, slight colour fringing at the edges, vignette, a cool tint in the shadows, ACES tone mapping and fine grain. Everything before it is in linear half-float, so tone or gamma belongs only here. Then `sharp` stretches the picture to the size of the screen, sharpens it a little and adds the grain. It never leaves the range of the neighbouring pixels, so it makes no rims, and at dawn it does almost nothing, because far edges would glitter.
 
